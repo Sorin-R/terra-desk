@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUpRight,
@@ -64,12 +64,22 @@ export function StageChoice({
 }
 type Detail = { item: Opportunity; options: Options; enabled: boolean }
 type Props = {
+  assistantFirst: boolean
   returnToSales: (() => void) | undefined
   id: string
   canUse: boolean
   insert: (body: string) => void
 }
 export function SalesEditor(props: Props) {
+  const revealed = useRef<string | null>(null)
+  const revealDraft = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (!button || !props.assistantFirst || revealed.current === props.id) return
+      revealed.current = props.id
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    },
+    [props.assistantFirst, props.id],
+  )
   const detail = useQuery({
     queryKey: ['desk', 'agent', 'sales', props.id],
     queryFn: () => api<Detail>('sales/' + props.id),
@@ -83,12 +93,21 @@ export function SalesEditor(props: Props) {
   return (
     <Tools
       key={item.id + '-' + item.revision + '-' + item.assessment + '-' + item.settings}
+      revealDraft={revealDraft}
       {...props}
       {...detail.data}
     />
   )
 }
-function Tools({ item, options, enabled, canUse, insert, returnToSales }: Detail & Props) {
+function Tools({
+  item,
+  options,
+  enabled,
+  canUse,
+  insert,
+  returnToSales,
+  revealDraft,
+}: Detail & Props & { revealDraft: (button: HTMLButtonElement | null) => void }) {
   const [state, set] = useState(item.deal)
   const [kind, choose] = useState<Draft['kind']>(item.lastReply ? 'followup' : 'reply')
   const priced = kind === 'estimate' || kind === 'quote'
@@ -307,6 +326,7 @@ function Tools({ item, options, enabled, canUse, insert, returnToSales }: Detail
               before sending.
             </p>
             <button
+              ref={revealDraft}
               className="ag-main"
               disabled={dirty || (priced && (total === null || !item.product))}
               onClick={() => {

@@ -801,6 +801,7 @@ function ShadowEditor({
   )
   const assistant = (
     <SalesEditor
+      assistantFirst={assistantFirst}
       returnToSales={returnToSales}
       id={id}
       canUse={
