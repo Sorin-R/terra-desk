@@ -1,0 +1,336 @@
+/* Keep channel and status colours readable on pale, translucent surfaces. */
+:root[data-mode='light'] {
+  color-scheme: light;
+  color: #14233d;
+  background: #e1e9f7;
+  --muted: #41536e;
+  --edge: #294d762e;
+  --wash: #234c8110;
+  --blue: #165eaa;
+  --good: #006349;
+  --warn: #864500;
+  --bad: #aa1835;
+  --violet: #60359c;
+  --sheet: linear-gradient(135deg, #ffffffb8, #f4f9ff75);
+  --highlight: #d3e8ff;
+  .shell {
+    border-color: #ffffffb3;
+    box-shadow:
+      0 24px 90px #06163338,
+      inset 0 1px #ffffff70;
+  }
+  .shell.contrast {
+    --muted: #20314c;
+    color: #081731;
+  }
+  .rail,
+  .card,
+  .filters,
+  .accounts:not(.card),
+  .card.mail-activity,
+  .ag-hero.card,
+  .ag-item.card,
+  .ag-card,
+  .sales-metrics > div,
+  .sales-panel.card,
+  .sales-column > article,
+  .card.unified,
+  .card.volume-report {
+    background: var(--sheet);
+  }
+  .contrast .card.unified,
+  .contrast .card.volume-report,
+  .ag .ag-editor,
+  .popover,
+  .hint,
+  .rail button:after {
+    background: #f7faff;
+    color: #14233d;
+  }
+  .round,
+  .rail button,
+  .rail [aria-current],
+  .round[aria-expanded='true'],
+  .tabs button[aria-current],
+  .tabs button:hover,
+  .case > span,
+  .segments button[aria-pressed='true'],
+  .inbox-views button:hover,
+  .inbox-views button[aria-pressed='true'],
+  .inbox time,
+  .mini-mix b,
+  .sales .deal-card strong,
+  .sales .deal-card b,
+  .wa-body {
+    color: #14233d;
+  }
+  .tabs button[aria-current]:after {
+    background: var(--blue);
+  }
+  .rail [aria-current],
+  .round[aria-expanded='true'],
+  .case[aria-pressed='true'],
+  .segments button[aria-pressed='true'],
+  .connect-layout nav button[aria-pressed='true'],
+  .accounts button[aria-pressed='true'],
+  .ag button[aria-pressed='true'],
+  .sales .sales-launch {
+    background: var(--highlight);
+    color: #143c70;
+  }
+  .rail button:hover,
+  .round:hover,
+  .popover button:hover,
+  .ledger.inbox button:hover,
+  .record:hover,
+  .case:hover,
+  .recent .person:hover,
+  .wa-controls button:hover,
+  .segments button:hover,
+  .ag button:hover:not(:disabled) {
+    background-color: #1b569018;
+    color: #14365d;
+  }
+  .segments,
+  .volume-title > div,
+  .mail-columns,
+  .track,
+  .source-track,
+  .toggle,
+  .ag .ag-provider,
+  .ag .ag-empty,
+  .ag-item[data-disabled='true'],
+  .sales-column,
+  .wa-box,
+  .reply-preview,
+  .review .pilot-panel,
+  .sales-editor .sales-letter {
+    background: #33599712;
+    color: #243751;
+  }
+  .toggle {
+    background: #76839a;
+  }
+  .toggle[aria-checked='true'] {
+    background: var(--blue);
+  }
+  .ag,
+  .ag-filter,
+  .ag-link {
+    --ice: #185593;
+    --mint: var(--good);
+  }
+  .ag button,
+  .ag-link,
+  .wa-controls button,
+  .wa-options summary,
+  .review summary,
+  .tag,
+  .pilot-panel h3 svg,
+  .metric .between svg:first-child,
+  .mail-activity h3 svg,
+  .sales .sales-launch svg,
+  .outgoing summary small,
+  .connect-name span,
+  .connect-layout nav > small,
+  .connect-layout nav button svg,
+  .inbox-health button,
+  .volume-note button,
+  .metric-heading button,
+  .workspace-picker a,
+  .empty-business a,
+  .social-status a,
+  .ag a:hover,
+  .ag-filter a:hover {
+    color: #154c83;
+  }
+  .ag .ag-main,
+  .ag .ag-main:hover:not(:disabled),
+  .primary,
+  .connect-actions .primary,
+  .inbox-title .primary,
+  .inbox-title .primary:hover,
+  .wa-controls button[aria-pressed='true'],
+  .volume-title button[aria-pressed='true'],
+  .mail-activity button,
+  .controls:not(.top) button.white {
+    background: #194f91;
+    color: white;
+  }
+  .ag button[role='switch'][aria-checked='true'] i {
+    background: white;
+  }
+  input:not([type='checkbox'], [type='file'], [type='color']),
+  textarea,
+  select,
+  .command,
+  .ag input:not([type='checkbox'], [type='file']),
+  .ag-filter select,
+  .ag textarea,
+  .ag select,
+  .connect-field input,
+  .connections select,
+  .wa-add input,
+  .wa-add select,
+  .review input:not([type='checkbox']),
+  .review textarea,
+  .accounts select,
+  .workspace-picker select {
+    color: #12253e;
+    background-color: #ffffffbd;
+    border-color: #6381a475;
+  }
+  ::placeholder,
+  .row-arrow,
+  .row-copy small span,
+  .sales p.sales-drop {
+    color: #495e79;
+    opacity: 1;
+  }
+  :focus-visible {
+    outline-color: #105eb2;
+  }
+  .trial-banner,
+  [role='status'],
+  .message-tools button[aria-pressed='true'] {
+    color: #123a6b;
+    background: #daecff;
+  }
+  .connect-editor p[role],
+  .badge,
+  .review .success,
+  .outgoing .success,
+  .mail-activity strong,
+  .connect-layout nav button span,
+  .wa-heading svg,
+  .wa-saved,
+  .metric:nth-child(2) .between svg:first-child,
+  .sales-metrics > div:nth-child(2) strong,
+  .ledger.inbox .row-state .answered {
+    color: var(--good);
+  }
+  .connect-editor p[role] {
+    background: #d7f6e9;
+  }
+  .badge.Due,
+  .wa-pending,
+  .source-value .wa-pending,
+  .review .caution,
+  .ag-glyph[data-tone='3'],
+  .sales-metrics > div:last-child strong,
+  .sales [data-due='true'],
+  .sales .ag-nav em,
+  .sales-notice,
+  .sales-banner > a,
+  .metric:nth-child(3) .between svg:first-child,
+  .ledger.inbox .row-state > span,
+  .ledger.inbox .row-state .late {
+    color: var(--warn);
+  }
+  .sales-notice {
+    background: #fff4d7;
+  }
+  [role='alert'],
+  .alert,
+  .connect-editor p[role='alert'],
+  .reply-preview [role='alert'] {
+    background: #ffe4eb;
+    color: #8c0e2e;
+  }
+  .badge.Overdue,
+  .metric:nth-child(4) .between svg:first-child,
+  .inbox-views button[data-view='unread'],
+  .unread-count,
+  .mail-activity .newest-unread,
+  .ledger.inbox button[data-unread='true'] .row-copy strong {
+    color: var(--bad);
+  }
+  .ledger.inbox .row-state .drafting {
+    color: var(--blue);
+  }
+  .ag-glyph[data-tone='2'] {
+    color: var(--violet);
+  }
+  [data-source='qualified'] {
+    --ink: #006453;
+  }
+  [data-source='all'] {
+    --ink: #253f68;
+  }
+  [data-source='email'] {
+    --ink: #00618c;
+  }
+  [data-source='quote'] {
+    --ink: #854400;
+  }
+  [data-source='chat'] {
+    --ink: #a23c0a;
+  }
+  [data-source='messenger'] {
+    --ink: #4d3bb0;
+  }
+  [data-source='instagram'] {
+    --ink: #a22369;
+  }
+  [data-source='whatsapp'] {
+    --ink: #05623e;
+  }
+  .inbox-sources button {
+    background-color: #ffffffb0;
+  }
+  .inbox-sources button:hover,
+  .inbox-sources button[aria-pressed='true'],
+  .inbox-sources button[data-source='qualified'][aria-pressed='true'] {
+    background-color: white;
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .inbox-views button[aria-pressed='true'] {
+    border-color: currentColor;
+  }
+  .ag-badge,
+  .row-copy small .ag-badge {
+    --tone: #234375;
+  }
+  .ag-badge:is([data-kind='lead'], [data-kind='product']) {
+    --tone: var(--good) !important;
+  }
+  .ag-badge:is([data-kind='review'], [data-kind='promotion']) {
+    --tone: var(--warn) !important;
+  }
+  .ag-badge[data-kind='spam'] {
+    --tone: var(--bad) !important;
+  }
+  .ag-badge:is([data-kind='partner'], [data-kind='change']) {
+    --tone: var(--violet) !important;
+  }
+  .ag-badge[data-kind='support'] {
+    --tone: var(--blue) !important;
+  }
+  .sales-column {
+    --stage: var(--blue);
+  }
+  .sales-column[data-stage='contacted'] {
+    --stage: var(--violet);
+  }
+  .sales-column[data-stage='quoted'] {
+    --stage: var(--warn);
+  }
+  .sales-column[data-stage='won'] {
+    --stage: var(--good);
+  }
+  .sales-column[data-stage='lost'] {
+    --stage: var(--bad);
+  }
+  .trend path[stroke='#e2f4ff'],
+  .gauge [stroke='#d2eaff'] {
+    stroke: #165eaa;
+  }
+  .trend circle[fill='#fff'] {
+    fill: #165eaa;
+  }
+  .trend path[stroke-dasharray],
+  .gauge [stroke='#ffffff49'],
+  .gauge [stroke='#ffffff1a'] {
+    stroke: #27477038;
+  }
+}

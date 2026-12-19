@@ -1,0 +1,366 @@
+/* Wallpaper and glass are independent. Only the signed-in dashboard sets these attributes. */
+[data-wallpaper='Neural'] {
+  --wall: url(./neural.png);
+}
+[data-wallpaper='Aurora'] {
+  --wall:
+    radial-gradient(ellipse at 22% 20%, #6958ea, transparent 52%),
+    radial-gradient(ellipse at 97% 92%, #4189f6, transparent 63%),
+    linear-gradient(148deg, #0c1736 20%, #5338a4 45%, #da94e5 56%, #144987 78%, #0b1535);
+}
+[data-wallpaper='Sunset'] {
+  --wall:
+    radial-gradient(ellipse at 20% 120%, #2c315e 26%, transparent 27%),
+    radial-gradient(ellipse at 83% 135%, #713957 34%, transparent 35%),
+    radial-gradient(circle at 74% 58%, #fff0ae 0 7%, transparent 7.3%),
+    linear-gradient(170deg, #482e76, #d56185 48%, #ffa764 70%, #672a55);
+}
+[data-wallpaper='Lagoon'] {
+  --wall:
+    radial-gradient(ellipse at 0 90%, #0da5a7, transparent 65%),
+    radial-gradient(ellipse at 80% -18%, #b5ffdf 3%, #219fa8 32%, transparent 65%),
+    linear-gradient(136deg, #082b46, #17457b 70%, #102a52);
+}
+[data-wallpaper='Plain'] {
+  --wall: linear-gradient(var(--plain), var(--plain));
+}
+[data-wallpaper='Photo'] {
+  --wall: var(--desk-photo);
+}
+:root[data-mode] {
+  --plain: #10182f;
+  --wall-shade: #04091b59;
+  --glass-base: #111b31;
+  --glass-tint: var(--desk-tint, #233351);
+  --glass-fill: color-mix(in srgb, var(--glass-tint) 29%, var(--glass-base));
+  --glass:
+    linear-gradient(115deg, #ffffff0c, transparent),
+    color-mix(in srgb, var(--glass-fill) 82%, transparent);
+  --look-bg: #15233cf7;
+  --choice: #b4ddff;
+  --on-choice: #0c2540;
+}
+:root[data-mode='light'] {
+  --plain: #dae4f4;
+  --wall-shade: #e4efff29;
+  --glass-base: #f7faff;
+  --glass-tint: var(--desk-tint, #93b4e8);
+  --glass-fill: color-mix(in srgb, var(--glass-tint) 22%, var(--glass-base));
+  --glass:
+    linear-gradient(115deg, #ffffff40, transparent),
+    color-mix(in srgb, var(--glass-fill) 87%, transparent);
+  --look-bg: #f7fafff7;
+  --choice: #1757a6;
+  --on-choice: white;
+}
+:root[data-wallpaper]:not([data-original-look]) #root,
+.look-preview {
+  background: linear-gradient(var(--wall-shade), var(--wall-shade)), var(--wall);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+:root[data-wallpaper]:not([data-original-look]) #root {
+  background-attachment: fixed;
+}
+:root[data-mode]:not([data-original-look]) .shell,
+.look-preview > div {
+  background: var(--glass);
+  backdrop-filter: blur(17px) saturate(118%);
+}
+:root[data-mode]:not([data-original-look]) .shell.contrast {
+  background: color-mix(in srgb, var(--glass-base) 78%, var(--glass-fill));
+}
+body:has(.appearance[open]) {
+  overflow: hidden;
+}
+.appearance {
+  width: min(390px, calc(100vw - 24px));
+  max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  margin: auto clamp(12px, 4vw, 80px) auto auto;
+  padding: 0;
+  color: inherit;
+  background: var(--look-bg);
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 18px 68px #06173455,
+    inset 0 1px #ffffff2b;
+  border-radius: 24px;
+  backdrop-filter: blur(22px);
+  overflow: hidden;
+}
+.appearance[open] {
+  display: flex;
+  flex-direction: column;
+}
+.appearance::backdrop {
+  background: #07173220;
+}
+.look-head,
+.look-actions,
+.look-upload,
+.look-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.look-head,
+.look-actions {
+  flex: none;
+  padding: 14px 20px;
+}
+.look-head > svg {
+  color: var(--choice);
+  width: 22px;
+  height: 22px;
+}
+.look-head h2 {
+  font-size: 19px;
+  font-weight: 620;
+}
+.look-head button {
+  margin-left: auto;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  background: var(--wash);
+}
+.look-content {
+  overflow-y: auto;
+  padding: 0 20px 16px;
+  overscroll-behavior: contain;
+}
+.look-preview {
+  border-radius: 15px;
+  padding: 13px 14%;
+  height: 102px;
+}
+.look-preview > div {
+  height: 100%;
+  border-radius: 10px;
+  display: grid;
+  padding: 8px;
+  gap: 6px;
+  grid-template-columns: 12% 1fr 1fr;
+  grid-template-rows: 1fr 1.4fr;
+  border: 1px solid #ffffff60;
+  box-shadow: 0 5px 18px #07142c4d;
+}
+.look-preview > div > div {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+}
+.look-preview > div > div:first-child {
+  grid-row: 1/3;
+}
+.look-preview > div > div:last-child {
+  grid-column: 2/4;
+}
+.look-mode {
+  margin-top: 14px;
+  background: var(--wash);
+  border-radius: 12px;
+  padding: 4px;
+}
+.look-mode button {
+  height: 36px;
+  flex: 1;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.look-mode button[aria-pressed='true'],
+.look-save {
+  color: var(--on-choice);
+  background: var(--choice);
+  font-weight: 650;
+}
+.look-content fieldset {
+  border: 0;
+  padding: 0;
+  margin: 20px 0 0;
+  min-width: 0;
+}
+.look-content legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.look-walls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+.look-walls button {
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 11px;
+  gap: 6px;
+}
+.look-walls button[aria-pressed='true'] {
+  color: var(--choice);
+}
+.look-walls span,
+.look-upload button:first-child:not(:last-child) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 45px;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  background: var(--wall) center/cover;
+}
+.look-walls [aria-pressed='true'] span,
+.look-tints [aria-pressed='true'],
+.look-upload [aria-pressed='true'] {
+  outline: 2px solid var(--choice);
+  outline-offset: 2px;
+}
+.look-walls svg,
+.look-tints svg,
+.look-upload [aria-pressed] svg {
+  stroke-width: 3;
+  color: white;
+  filter: drop-shadow(0 1px 2px #081332cc);
+}
+.look-upload {
+  margin: 12px 0 5px;
+}
+.look-upload button:last-child {
+  height: 38px;
+  flex: 1;
+  background: var(--wash);
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+}
+.look-upload button:first-child:not(:last-child) {
+  position: relative;
+  width: 58px;
+  height: 38px;
+}
+.look-upload img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.look-tints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+.look-tints button,
+.look-tints label {
+  position: relative;
+  width: min(33px, 8vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #ffffff6e;
+}
+.look-tints label {
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#ff9283, #ffd772, #80efae, #5edbff, #aa84ff, #ff9283);
+}
+.look-tints label:focus-within {
+  outline: 2px solid var(--choice);
+  outline-offset: 2px;
+}
+.look-tints input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.look-actions {
+  border-top: 1px solid var(--edge);
+}
+.look-actions button {
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+.look-actions button:first-child {
+  margin-right: auto;
+  padding: 0;
+  color: var(--muted);
+}
+.look-actions .look-save {
+  padding-inline: 20px;
+}
+.appearance button:hover {
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.appearance [role='alert'] {
+  margin: 8px 0 0;
+}
+@media (max-width: 1300px) and (min-width: 761px) {
+  header .top .stamp {
+    display: none;
+  }
+  header .tabs {
+    gap: 14px;
+  }
+}
+@media (max-width: 960px) {
+  header .tabs {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+  header .tabs button {
+    white-space: nowrap;
+    flex: none;
+  }
+}
+@media (max-width: 760px) {
+  .appearance {
+    margin: auto;
+  }
+  header .tabs {
+    gap: 10px;
+  }
+}
+@media (max-width: 410px) {
+  .top .stamp {
+    max-width: 85px;
+    font-size: 10px;
+  }
+  .look-content {
+    padding-inline: 14px;
+  }
+  .look-head,
+  .look-actions {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .look-actions {
+    gap: 4px;
+  }
+  .look-walls {
+    gap: 6px;
+  }
+  .look-walls button {
+    font-size: 10px;
+  }
+  .top .stamp {
+    max-width: 60px;
+  }
+}
+@media (max-height: 680px) {
+  .look-preview {
+    height: 76px;
+    padding-block: 7px;
+  }
+}

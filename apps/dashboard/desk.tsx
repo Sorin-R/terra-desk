@@ -17,6 +17,7 @@ import {
   Columns3,
   BriefcaseBusiness,
   Bell,
+  Palette,
   ChartNoAxesColumn,
   Settings,
   Power,
@@ -53,6 +54,8 @@ import { ReviewPane, Ledger } from './review.tsx'
 import { Pilot } from './pilot.tsx'
 import { InboxReport } from './inbox-metrics.tsx'
 import { Hostinger, HostingerOverview } from './shadow.tsx'
+
+import { useAppearance } from './appearance.tsx'
 
 const client = new QueryClient()
 async function post(path: string, data: unknown) {
@@ -314,6 +317,11 @@ function Dashboard({ data }: { data: Today }) {
     [search, setSearch] = useState(''),
     [selected, select] = useState('')
   const [panel, setPanel] = useState('')
+  const appearance = useAppearance()
+  function editAppearance() {
+    setPanel('')
+    appearance.open()
+  }
   const [message, setMessage] = useState('')
   const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off')
   const [contrast, setContrast] = useState(() => localStorage.getItem('contrast') === 'on')
@@ -533,6 +541,15 @@ function Dashboard({ data }: { data: Today }) {
                 Local · Samples only
               </div>
             )}
+            <button
+              className="round"
+              title="Appearance"
+              aria-label="Appearance"
+              aria-haspopup="dialog"
+              onClick={editAppearance}
+            >
+              <Palette />
+            </button>
             {[
               { title: 'Add sample', Icon: Plus },
               { title: 'All views', Icon: LayoutGrid },
@@ -894,6 +911,9 @@ function Dashboard({ data }: { data: Today }) {
           )}
           {page === 'Settings' && (
             <>
+              <button className="ag-link" onClick={editAppearance} aria-haspopup="dialog">
+                <Palette /> Appearance
+              </button>
               <button className="ag-link" onClick={() => go('Skills')}>
                 Manage agent skills →
               </button>
@@ -961,6 +981,7 @@ function Dashboard({ data }: { data: Today }) {
           <span>Europe/London</span>
         </footer>
       </div>
+      {appearance.dialog}
     </main>
   )
 }
