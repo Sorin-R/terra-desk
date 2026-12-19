@@ -18,19 +18,21 @@ Review messages from your website, email and social channels in one place. Keep 
 | Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://terraconnect.co.uk/terra-forms/). |
 | Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |
 
+Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint. Your choices stay in your browser.
+
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
 ## Try it locally
 
-Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Use an empty working directory. These commands start an isolated trial with a local database and a fictional enquiry.
+Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Start in an empty working directory. Check that port `14320` is free and that `docker compose ls -a` shows no project called `terra-desk-local-trial`. Run each line in order and stop on any error. The two sample commands are for first setup only.
 
 ```sh
-git clone https://github.com/Sorin-R/terra-desk-community.git
-cd terra-desk-community
-docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
-docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
-docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts
-docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
+git clone https://github.com/Sorin-R/terra-desk.git
+cd terra-desk
+docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
+docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
+docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts
+docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
 
 Open [Terra Desk on this computer](http://127.0.0.1:14320/). Paste the single-use code from the last command into the sign-in screen within five minutes. To get a fresh code, repeat only the last command. Keep codes private. For a VPS, follow the [SSH and owner login instructions](docs/VPS.md).
@@ -38,14 +40,18 @@ Open [Terra Desk on this computer](http://127.0.0.1:14320/). Paste the single-us
 To stop the trial and keep its data, run
 
 ```sh
-docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml stop
+docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml stop
 ```
+
+To resume, run the same `up` command and issue a new login code. Open the sample pottery enquiry in **Unified Inbox**, then select Alex Morgan in **Sales → Pipeline** to save a follow-up.
+
+**Existing local trials** keep their data under the original Compose project name. If you previously used `terra-desk-community-trial`, keep that value after `-p` in every command for that trial. Switching project names starts a separate database.
 
 ## Connect your business
 
 Start with the [VPS guide](docs/VPS.md) and the [going live checklist](https://terraconnect.co.uk/terra-desk/docs/#live).
 
-The trial and live configurations use separate databases. The community release includes the connector source, deployment overlays and example settings. A live installation requires your own account credentials, a domain with HTTPS, an administrator with two-factor authentication and your own business configuration.
+The trial and live configurations use separate databases. Terra Desk includes the connector source, deployment overlays and example settings. A live installation requires your own account credentials, a domain with HTTPS, an administrator with two-factor authentication and your own business configuration.
 
 - [Businesses and mailboxes](docs/ACCOUNTS.md)
 - [Messenger and Instagram](docs/META_SETUP.md)

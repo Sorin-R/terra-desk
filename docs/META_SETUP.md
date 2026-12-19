@@ -13,10 +13,10 @@ For a professional account using **API setup with Unified login**, keep the exis
 
 ## Connect your developer app
 
-In a private Windows PowerShell window, open the project.
+In a private Windows PowerShell window, open your Terra Desk checkout. Replace the example path with the folder you cloned and confirm it contains the intended project.
 
 ```powershell
-Set-Location -LiteralPath "$HOME\source\terra-desk-community"
+Set-Location -LiteralPath "$HOME\projects\terra-desk"
 ```
 
 Open [Settings → Connections](http://127.0.0.1:4310/#settings). Choose **Messenger** and use **Paste** for the app secret and Page access token from steps 1 and 2. Check that both character counts appear. Choose **Check Page** and confirm the Page name and ID before clicking **Save to .env**. For **Instagram**, select the login method in step 3. Use the same app secret and leave it blank if marked saved. Check the returned account and save. Linked Facebook Page mode checks only the local format. The receiver reloads without restarting the callback. Continue with step 5 for webhook subscriptions. Step 4 covers the older terminal setup.

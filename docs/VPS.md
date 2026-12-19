@@ -2,6 +2,8 @@
 
 Start with an isolated trial on a Linux server that you control. The trial contains a fictional business, local test mail and an example enquiry. It disables external sending, live connections and paid AI. Publishing the trial over HTTPS keeps these restrictions in place.
 
+The server scripts retain their original Docker project names and configuration paths so existing installations can find their volumes and settings. Keep the identifiers shown below, even if your checkout directory has changed.
+
 ## 1. Prepare a clean server
 
 Use Bash, Git, Docker Engine and a current Docker Compose plugin with support for `!override` and `!reset`. The installing user needs Docker access. Keep using this same account for future commands. Check that TCP port 14320 on loopback and the Docker project name `terra-desk-community-trial` are unused. Use a dedicated server or VM if another copy is already installed.
@@ -10,8 +12,8 @@ Use Bash, Git, Docker Engine and a current Docker Compose plugin with support fo
 docker compose version
 docker compose ls -a
 ss -ltn 'sport = :14320'
-git clone https://github.com/Sorin-R/terra-desk-community.git
-cd terra-desk-community
+git clone https://github.com/Sorin-R/terra-desk.git
+cd terra-desk
 ```
 
 If you plan to publish over HTTPS, replace the example with your own DNS hostname **before** starting. Use a bare lower-case hostname without a path or port.
@@ -65,7 +67,7 @@ Check the certificate and HTTP redirect, then sign in with your password and aut
 
 ## 5. Plan a live deployment
 
-The community release includes deployment scripts for experienced operators. A fresh trial is ready for evaluation. Production still requires site-specific configuration and a tested migration plan.
+Terra Desk includes deployment scripts for experienced operators. A fresh trial is ready for evaluation. Production still requires site-specific configuration and a tested migration plan.
 
 - Use a private deployment copy. Review `git grep -n -F -e 'studio.test' -e 'Example Studio' -- apps packages scripts` before provisioning. Adapt the example business, mailbox identity, quote parser, approved senders, reply checks and sales templates together. Inspect escaped domain patterns too. Preserve the sender checks. Use a new migration for existing databases.
 - Review [accounts](ACCOUNTS.md), [messaging](META_SETUP.md), [WhatsApp](WHATSAPP_SETUP.md) and [AI settings](INBOX_AGENT.md). Configure only channels that you own. Provide your application's `MESSENGER_APP_ID` for Messenger. Keep provider credentials in private server storage, outside the repository. Check the mounts and file permissions in `compose.live.yaml`.
@@ -73,4 +75,4 @@ The community release includes deployment scripts for experienced operators. A f
 - Keep the trial and live routers off the same hostname at the same time. Review `compose.live-https.yaml` before switching. Publishing and starting live services can activate public callbacks, mailbox access and external delivery. Avoid running two readers against the same mailbox. Verify each channel with an authorised test before admitting customer data.
 - Plan regular encrypted backups and restore tests. Check [security guidance](../SECURITY.md) before exposing the service.
 
-For help with production configuration, [request a professional installation quote](https://terraconnect.co.uk/terra-desk-installation/). You can use the software independently under the [MIT licence](../LICENSE).
+For help with production configuration, [request a professional installation quote](https://terraconnect.co.uk/terra-desk/#installation). You can use the software independently under the [MIT licence](../LICENSE).
