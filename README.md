@@ -4,7 +4,7 @@
 
 Review messages from your website, email and social channels in one place. Keep separate business workspaces, follow a lead through your sales pipeline and decide which replies to send. Terra Desk is free under the MIT licence. You run it on your own infrastructure.
 
-[Try it locally](#try-it-locally) · [VPS guide](docs/VPS.md) · [Request professional installation](https://terraconnect.co.uk/terra-desk-installation/) · [Licence](LICENSE)
+[**Terra Desk overview**](https://terraconnect.co.uk/terra-desk/) · [Documentation](https://terraconnect.co.uk/terra-desk/docs/) · [Try it locally](#try-it-locally) · [Request professional installation](https://terraconnect.co.uk/terra-desk/#installation) · [Licence](LICENSE)
 
 ![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
 
@@ -15,7 +15,7 @@ Review messages from your website, email and social channels in one place. Keep 
 | Unified Inbox | Filter by source, unread status or qualification. Review uncertain messages separately. |
 | Sales | Track opportunities, prepare replies and quotes, and schedule follow-ups. |
 | Business accounts | Group connected inboxes by business. One owner manages the installation. |
-| Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://forms.terraconnect.co.uk/). |
+| Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://terraconnect.co.uk/terra-forms/). |
 | Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
@@ -43,7 +43,9 @@ docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f com
 
 ## Connect your business
 
-The trial and live configurations use separate databases. The community release includes the connector source, deployment overlays and example settings. A live installation requires your own account credentials, a domain with HTTPS, an administrator with two-factor authentication and your own business configuration. Review the [deployment checklist](docs/VPS.md) before connecting anything.
+Start with the [VPS guide](docs/VPS.md) and the [going live checklist](https://terraconnect.co.uk/terra-desk/docs/#live).
+
+The trial and live configurations use separate databases. The community release includes the connector source, deployment overlays and example settings. A live installation requires your own account credentials, a domain with HTTPS, an administrator with two-factor authentication and your own business configuration.
 
 - [Businesses and mailboxes](docs/ACCOUNTS.md)
 - [Messenger and Instagram](docs/META_SETUP.md)
@@ -52,7 +54,7 @@ The trial and live configurations use separate databases. The community release 
 - [Sales workflow](docs/SALES.md)
 - [Terra Forms receiver](terra-forms/README.md)
 
-**Want help installing Terra Desk?** Terra Connect offers optional paid setup on your VPS, including inbox configuration and delivery testing. [Request a quote](https://terraconnect.co.uk/terra-desk-installation/). Please keep passwords, API keys and customer messages out of your request.
+**Want help installing Terra Desk?** Terra Connect offers optional paid setup on your VPS, including inbox configuration and delivery testing. [Request a quote](https://terraconnect.co.uk/terra-desk/#installation). Please keep passwords, API keys and customer messages out of your request.
 
 ## Privacy and security
 
