@@ -111,10 +111,20 @@ try {
   assert.equal(sql("SELECT count(*) FROM pgboss.job WHERE name='intake-dead'"), '0')
   console.log('PASS IMAP cursor and form deduplication')
   const require = createRequire(import.meta.url)
-  execFileSync(process.execPath, [require.resolve('@playwright/test/cli'), 'test', '--output=test-results/core'], {
-    env,
-    stdio: 'inherit',
-  })
+  // Mailbox review has a dedicated GreenMail project in verify-sent.mjs --inbox.
+  // Keep its high-volume fixture and request counters independent of the core flow.
+  execFileSync(
+    process.execPath,
+    [
+      require.resolve('@playwright/test/cli'),
+      'test',
+      'tests/dashboard.spec.ts',
+      'tests/review.spec.ts',
+      'tests/shadow.spec.ts',
+      '--output=test-results/core',
+    ],
+    { env, stdio: 'inherit' },
+  )
   compose(
     'exec',
     '-T',

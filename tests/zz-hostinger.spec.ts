@@ -8,7 +8,7 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
 }) => {
   test.skip(
     !process.env.COMPOSE_PROJECT_NAME?.startsWith('terra-test-') ||
-      !['14310', '14311'].includes(process.env.DESK_PORT ?? '') ||
+      process.env.DESK_PORT !== '14310' ||
       process.env.PILOT_TEST_PROJECT !== process.env.COMPOSE_PROJECT_NAME,
     'Disposable stack only',
   )
