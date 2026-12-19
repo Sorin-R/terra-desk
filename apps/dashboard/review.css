@@ -1,0 +1,165 @@
+.review,
+.review fieldset,
+.review label,
+.run,
+.facts,
+.ledger button > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  min-width: 0;
+}
+.review {
+  border-top: 1px solid var(--edge);
+  margin: 20px 0;
+  padding-top: 21px;
+  gap: 15px;
+}
+.review .between,
+.review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.review .badge {
+  white-space: normal;
+}
+.review p,
+.review label,
+.ledger p,
+.run {
+  margin: 0;
+  line-height: 1.6;
+}
+.review fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 14px;
+}
+.review input:not([type='checkbox']),
+.review textarea,
+.facts,
+.prior {
+  width: 100%;
+  min-width: 0;
+  border-radius: 13px;
+  padding: 12px 14px;
+  color: inherit;
+  background: #09183455;
+  border: 1px solid var(--edge);
+  font: inherit;
+  line-height: 1.6;
+}
+.review textarea {
+  resize: vertical;
+  min-height: 180px;
+}
+.review summary {
+  cursor: pointer;
+  color: #d3eaff;
+  font-weight: 550;
+}
+.review summary svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.review details {
+  padding: 12px 0;
+  border-block: 1px solid var(--edge);
+}
+.review details > * + * {
+  margin-top: 12px;
+}
+.review .prior div {
+  white-space: pre-wrap;
+}
+.review .verify {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.review input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: #70baff;
+}
+.review-actions button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 550;
+  border: 1px solid var(--edge);
+}
+.review-actions button:not(.primary) {
+  background: var(--wash);
+}
+.review-actions button:hover:enabled {
+  box-shadow: inset 0 0 0 1px #bddfff88;
+}
+.review-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.review .success {
+  color: #a4f7d8;
+}
+.review .caution {
+  color: #ffd1a9;
+}
+.ledger p {
+  margin: 10px 0 18px;
+}
+.ledger button {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 18px;
+  width: 100%;
+  padding: 18px 10px;
+  border-top: 1px solid var(--edge);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ledger button:hover {
+  background: var(--wash);
+}
+.ledger small,
+.review small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.run {
+  gap: 3px;
+}
+@media (max-width: 650px) {
+  .ledger button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .ledger button svg {
+    display: none;
+  }
+  .page-title .review-actions button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
+.split {
+  align-items: start;
+}
+@media (min-width: 901px) {
+  .split article {
+    max-height: max(520px, 65svh);
+    overflow: auto;
+    scrollbar-color: #bddfff55 transparent;
+    scrollbar-width: thin;
+  }
+}
+.review .badge,
+.review .verify {
+  overflow-wrap: anywhere;
+}

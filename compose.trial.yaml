@@ -1,0 +1,27 @@
+# Layered on compose.yaml only by scripts/vps.sh. No live channel profiles.
+services:
+  db:
+    ports: !reset []
+    networks: !override [private]
+  mailpit:
+    ports: !reset []
+    networks: !override [private]
+  api:
+    environment:
+      DESK_TRIAL: "1"
+      DESK_DOMAIN: ${DESK_DOMAIN:-desk.example.test}
+    volumes: !override
+      - api:/keys:ro
+      - data:/data:ro
+      - shadowdata:/shadowdata:ro
+    networks: !override [private,loopback]
+  sample-inbox:
+    image: ${COMPOSE_PROJECT_NAME}-app:local
+    pull_policy: never
+    restart: "no"
+    profiles: [sample-inbox]
+    command: ["scripts/trial-sample.ts"]
+    environment: {ROLE: shadow, DESK_TRIAL: "1"}
+    volumes: [shadow:/keys:ro,shadowdata:/shadowdata:ro]
+    security_opt: ["no-new-privileges:true"]
+    networks: [private]

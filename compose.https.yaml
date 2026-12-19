@@ -1,0 +1,21 @@
+# Use via scripts/vps.sh publish after owner enrolment and DNS setup.
+services:
+  api:
+    environment:
+      DESK_REQUIRE_OWNER: "1"
+      DESK_DOMAIN: ${DESK_DOMAIN:-desk.example.test}
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "terra-desk-community-trial_loopback"
+      traefik.http.routers.terra-community-secure.rule: "Host(`${DESK_DOMAIN:-desk.example.test}`)"
+      traefik.http.routers.terra-community-secure.entrypoints: websecure
+      traefik.http.routers.terra-community-secure.tls: "true"
+      traefik.http.routers.terra-community-secure.tls.certresolver: letsencrypt
+      traefik.http.routers.terra-community-secure.service: terra-community-api
+      traefik.http.services.terra-community-api.loadbalancer.server.port: "3000"
+      traefik.http.routers.terra-community-redirect.rule: "Host(`${DESK_DOMAIN:-desk.example.test}`)"
+      traefik.http.routers.terra-community-redirect.entrypoints: web
+      traefik.http.routers.terra-community-redirect.middlewares: terra-community-https
+      traefik.http.routers.terra-community-redirect.service: noop@internal
+      traefik.http.middlewares.terra-community-https.redirectscheme.scheme: https
+      traefik.http.middlewares.terra-community-https.redirectscheme.permanent: "true"

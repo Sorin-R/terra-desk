@@ -1,0 +1,8 @@
+# Apply after compose.trial.yaml. Keep its isolated mounts and loopback port.
+# Only the API and its database run during the handover.
+services:
+  api:
+    environment:
+      DESK_TRIAL: "0"
+      DESK_VPS_STAGE: prepare
+      DESK_REQUIRE_OWNER: "1"

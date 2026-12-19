@@ -1,0 +1,173 @@
+.connect-title,
+.connect-name,
+.connect-actions,
+.connect-title small,
+.connect-field label,
+.connect-field > div,
+.connect-editor p[role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.connect-title,
+.connect-field label {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.connect-title {
+  padding-bottom: var(--pad);
+  border-bottom: 1px solid var(--edge);
+}
+.connect-layout {
+  display: grid;
+  grid-template-columns: minmax(210px, 26%) minmax(0, 1fr);
+  gap: var(--pad);
+  margin-top: var(--pad);
+}
+.connect-layout nav {
+  padding-right: var(--pad);
+  border-right: 1px solid var(--edge);
+}
+.connect-layout nav > small,
+.connect-name small {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #aed3ff;
+  font-weight: 650;
+  display: block;
+  margin: 4px 0 6px 9px;
+}
+.connect-layout nav button + small {
+  margin-top: 16px;
+}
+.connect-layout nav button {
+  border-radius: 11px;
+  padding: 9px 10px;
+  justify-content: flex-start;
+  width: 100%;
+  font-size: 13px;
+  gap: 9px;
+  border: 1px solid transparent;
+}
+.connect-layout nav button:hover,
+.connect-field button:hover {
+  background: var(--wash);
+}
+.connect-layout nav button[aria-pressed='true'] {
+  background: linear-gradient(105deg, #419ffc50, #6282ef29);
+  border-color: #90cdff57;
+}
+.connect-layout nav button span,
+.connect-field label small {
+  margin-left: auto;
+  color: #87f0d6;
+  font-size: 11px;
+}
+.connect-layout nav button svg {
+  width: 16px;
+  color: #b7d9ff;
+}
+.connect-select {
+  display: none;
+}
+.connect-editor {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 17px;
+  padding: clamp(4px, 1.5vw, 20px);
+  max-width: 680px;
+  width: 100%;
+  min-width: 0;
+  justify-self: center;
+}
+.connect-name span {
+  padding: 14px;
+  background: linear-gradient(145deg, #5fbcff57, #7369ff31);
+  border: 1px solid #86beff70;
+  color: #daf2ff;
+  border-radius: 16px;
+}
+.connect-name svg {
+  width: 25px;
+  height: 25px;
+}
+.connect-name small {
+  margin: 0 0 4px;
+}
+.connect-field {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.connect-field label {
+  font-weight: 550;
+  font-size: 13px;
+}
+.connect-field input,
+.connections select,
+.connect-field button {
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  min-width: 0;
+  background: #0c183869;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.connections select {
+  width: 100%;
+  background-color: #1a3052;
+}
+.connect-field input {
+  flex: 1;
+  width: 0;
+}
+.connect-field button {
+  background: var(--wash);
+  flex: none;
+}
+.connect-editor p[role] {
+  padding: 12px;
+  background: #123a465e;
+  border: 1px solid #84e9d94a;
+  border-radius: 12px;
+  color: #bbffe6;
+  overflow-wrap: anywhere;
+}
+.connect-editor p[role='alert'] {
+  color: #ffddc3;
+  background: #551e2245;
+  border-color: #ffb58754;
+}
+.connect-actions {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.connect-actions .primary {
+  background: #a2d7ff;
+  color: #092446;
+  padding: 13px 22px;
+}
+.social-status a {
+  color: #bce0ff;
+}
+@media (max-width: 850px) {
+  .connect-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .connect-select {
+    display: block;
+  }
+  .connect-layout nav {
+    display: none;
+  }
+  .connect-editor {
+    padding: 0;
+  }
+  .connect-field label small {
+    margin: 0;
+  }
+}

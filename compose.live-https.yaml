@@ -1,0 +1,27 @@
+services:
+  api:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "terra-desk-community-live_loopback"
+      traefik.http.routers.terra-community-live.rule: "Host(`${DESK_DOMAIN:-desk.example.test}`)"
+      traefik.http.routers.terra-community-live.entrypoints: websecure
+      traefik.http.routers.terra-community-live.priority: "100"
+      traefik.http.routers.terra-community-live.tls: "true"
+      traefik.http.routers.terra-community-live.tls.certresolver: letsencrypt
+      traefik.http.services.terra-community-live.loadbalancer.server.port: "3000"
+      traefik.http.routers.terra-community-live-http.rule: "Host(`${DESK_DOMAIN:-desk.example.test}`)"
+      traefik.http.routers.terra-community-live-http.entrypoints: web
+      traefik.http.routers.terra-community-live-http.service: noop@internal
+      traefik.http.routers.terra-community-live-http.middlewares: terra-community-live-redirect
+      traefik.http.middlewares.terra-community-live-redirect.redirectscheme.scheme: https
+      traefik.http.middlewares.terra-community-live-redirect.redirectscheme.permanent: "true"
+  meta:
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "terra-desk-community-live_meta-edge"
+      traefik.http.routers.terra-community-incoming.rule: "Host(`${DESK_DOMAIN:-desk.example.test}`) && (Path(`/webhooks/meta`) || Path(`/webhooks/whatsapp`))"
+      traefik.http.routers.terra-community-incoming.entrypoints: websecure
+      traefik.http.routers.terra-community-incoming.priority: "200"
+      traefik.http.routers.terra-community-incoming.tls: "true"
+      traefik.http.routers.terra-community-incoming.tls.certresolver: letsencrypt
+      traefik.http.services.terra-community-incoming.loadbalancer.server.port: "3001"

@@ -1,0 +1,82 @@
+# Terra Desk
+
+**A self-hosted inbox for small teams that turn enquiries into quotes.**
+
+Review messages from your website, email and social channels in one place. Keep separate business workspaces, follow a lead through your sales pipeline and decide which replies to send. Terra Desk is free under the MIT licence. You run it on your own infrastructure.
+
+[Try it locally](#try-it-locally) · [VPS guide](docs/VPS.md) · [Request professional installation](https://terraconnect.co.uk/terra-desk-installation/) · [Licence](LICENSE)
+
+![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
+
+## What you can do
+
+| Area | Features |
+| --- | --- |
+| Unified Inbox | Filter by source, unread status or qualification. Review uncertain messages separately. |
+| Sales | Track opportunities, prepare replies and quotes, and schedule follow-ups. |
+| Business accounts | Group connected inboxes by business. One owner manages the installation. |
+| Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://forms.terraconnect.co.uk/). |
+| Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |
+
+There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
+
+## Try it locally
+
+Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Use an empty working directory. These commands start an isolated trial with a local database and a fictional enquiry.
+
+```sh
+git clone https://github.com/Sorin-R/terra-desk-community.git
+cd terra-desk-community
+docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
+docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
+docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts
+docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
+```
+
+Open [Terra Desk on this computer](http://127.0.0.1:14320/). Paste the single-use code from the last command into the sign-in screen within five minutes. To get a fresh code, repeat only the last command. Keep codes private. For a VPS, follow the [SSH and owner login instructions](docs/VPS.md).
+
+To stop the trial and keep its data, run
+
+```sh
+docker compose --env-file scripts/trial.env -p terra-desk-community-trial -f compose.yaml -f compose.trial.yaml stop
+```
+
+## Connect your business
+
+The trial and live configurations use separate databases. The community release includes the connector source, deployment overlays and example settings. A live installation requires your own account credentials, a domain with HTTPS, an administrator with two-factor authentication and your own business configuration. Review the [deployment checklist](docs/VPS.md) before connecting anything.
+
+- [Businesses and mailboxes](docs/ACCOUNTS.md)
+- [Messenger and Instagram](docs/META_SETUP.md)
+- [WhatsApp Business](docs/WHATSAPP_SETUP.md)
+- [Agent skills and message classification](docs/INBOX_AGENT.md)
+- [Sales workflow](docs/SALES.md)
+- [Terra Forms receiver](terra-forms/README.md)
+
+**Want help installing Terra Desk?** Terra Connect offers optional paid setup on your VPS, including inbox configuration and delivery testing. [Request a quote](https://terraconnect.co.uk/terra-desk-installation/). Please keep passwords, API keys and customer messages out of your request.
+
+## Privacy and security
+
+Use a separate installation for each independent customer. Business selection within a single owner account is an organisational feature. Treat the server, Docker access, access codes and backups as privileged. Keep the database, test mail services and admin ports off the public internet.
+
+External AI is optional. When enabled, providers may receive message content. Masking common contact details cannot remove every personal detail. Review your privacy obligations and obtain appropriate permission before enabling it. Store secrets outside the checkout. Follow [the security guide](SECURITY.md) to report a concern privately.
+
+## Development
+
+Use Node.js 24, npm, Docker Compose and Chrome on Windows or Playwright Chromium on Linux. Start with a clean checkout and no provider credentials. The verification scripts create temporary Docker projects with local test services.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run verify
+npm run verify:agent
+npm run verify:sent
+node scripts/verify-sent.mjs --inbox
+node scripts/verify-meta.mjs
+```
+
+Run integration suites sequentially because some reuse the same loopback ports. Use fictional fixtures for tests. Contributions are welcome through issues and pull requests. Include reproduction steps and test results without private data.
+
+## Licence
+
+Copyright © 2026 Terra Connect Ltd. [MIT](LICENSE) covers the original Terra Desk code. [Third-party software](THIRD_PARTY.md) retains its own licences and terms.

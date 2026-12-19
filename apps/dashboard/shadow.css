@@ -1,0 +1,156 @@
+.shadow {
+  overflow-wrap: anywhere;
+}
+.shadow .between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.shadow .body {
+  white-space: pre-wrap;
+}
+.shadow .review input[type='checkbox'] {
+  flex-shrink: 0;
+}
+.stamp.shadow-link {
+  padding: 6px;
+  border-radius: 10px;
+}
+.stamp.shadow-link:hover {
+  background: var(--wash);
+}
+.card.mail-activity {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--gap) clamp(16px, 2vw, 32px);
+  padding: 13px var(--pad);
+  background: linear-gradient(110deg, #23689655, #152f5a80);
+  border-color: #80caff55;
+  overflow-wrap: anywhere;
+}
+.mail-activity > div {
+  display: grid;
+  gap: 4px;
+}
+.mail-activity > div + div {
+  border-left: 1px solid var(--edge);
+  padding-left: clamp(16px, 2vw, 32px);
+}
+.mail-activity h3 svg {
+  color: #93ccff;
+}
+.mail-activity strong {
+  color: #a4ffe4;
+}
+.mail-activity button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #b5ddff;
+  color: #102443;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mail-activity button:hover {
+  background: #ddf1ff;
+}
+@media (max-width: 960px) {
+  .card.mail-activity {
+    grid-template-columns: 1fr auto;
+  }
+  .mail-activity > div + div {
+    border: 0;
+    padding: 0;
+  }
+  .mail-activity button {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 600px) {
+  .card.mail-activity {
+    grid-template-columns: 1fr;
+  }
+  .mail-activity button {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .mail-activity h3 {
+    flex-wrap: wrap;
+  }
+}
+.reply-preview {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #80caff55;
+  background: #15335260;
+  border-radius: 14px;
+  line-height: 1.55;
+}
+.reply-preview [role='alert'] {
+  color: #ffdaaf;
+}
+.outgoing {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+  line-height: 1.6;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.outgoing summary {
+  cursor: pointer;
+}
+.outgoing summary small {
+  color: #b0dbff;
+  margin-left: 6px;
+}
+.outgoing .success {
+  color: #a4ffe4;
+}
+.mail-activity h3,
+.mail-activity small {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.message-tools {
+  margin: 20px 0 10px;
+}
+.message-tools button[aria-pressed='true'] {
+  background-color: var(--wash);
+  color: white;
+  border-color: #b5ddff77;
+}
+.quote-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 16px;
+  padding: 18px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.quote-facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.quote-facts dd {
+  margin: 5px 0 0;
+  font-weight: 600;
+}
+.social-status,
+.chat-history {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  background: var(--wash);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.chat-history summary {
+  cursor: pointer;
+}
+.chat-history .body {
+  margin: 6px 0 10px;
+}

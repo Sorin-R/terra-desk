@@ -1,0 +1,6 @@
+services:
+  api:
+    command: ["--import", "./tests/instagram-fixture.mjs", "apps/api/server.ts"]
+    environment:
+      PILOT_TEST_PROJECT: ${COMPOSE_PROJECT_NAME}
+      TEST_PROJECT: ${COMPOSE_PROJECT_NAME}

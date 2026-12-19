@@ -1,0 +1,11 @@
+# One-off network access for the explicit synthetic SDK check only.
+services:
+  probe:
+    image: ${COMPOSE_PROJECT_NAME}-app:local
+    pull_policy: never
+    init: true
+    networks: [private,loopback]
+    environment: {ROLE: qualifier}
+    volumes: [qualifier:/keys:ro,data:/data:ro]
+    security_opt: ["no-new-privileges:true"]
+    command: ["scripts/paid-probe.ts"]

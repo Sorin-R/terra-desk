@@ -1,0 +1,148 @@
+.wa-controls,
+.wa-contact,
+.wa-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.wa-controls button,
+.wa-options summary {
+  border: 1px solid var(--edge);
+  background: var(--wash);
+  color: #dfedff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 10px 13px;
+  border-radius: 12px;
+}
+.wa-controls button:hover,
+.wa-options summary:hover {
+  background: #51779955;
+}
+.wa-controls button[aria-pressed='true'],
+.wa-controls .primary {
+  background: #b5ddff;
+  color: #102443;
+}
+.wa-controls button[aria-pressed='true']:hover,
+.wa-controls .primary:hover {
+  background: #d5edff;
+}
+.wa-nav {
+  margin-bottom: 15px;
+}
+.wa-nav b {
+  font-variant-numeric: tabular-nums;
+}
+.wa-pending {
+  color: #ffe2a0;
+}
+.wa-box,
+.wa-review,
+.wa-list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.wa-heading svg,
+.wa-saved {
+  color: #83edc0;
+}
+.wa-box {
+  margin: 12px 0;
+  padding: clamp(12px, 2vw, 22px);
+  background: #10244788;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.wa-box p,
+.wa-box small {
+  line-height: 1.55;
+}
+.wa-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  font-size: 14px;
+}
+.wa-mode input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #83edc0;
+}
+.wa-mode small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.wa-add {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr));
+  align-items: end;
+}
+.wa-add label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  min-width: 0;
+}
+.wa-add input,
+.wa-add select {
+  padding: 11px;
+  border: 1px solid var(--edge);
+  width: 100%;
+  min-width: 0;
+  background: #182c49;
+  color: #f2f8ff;
+  border-radius: 10px;
+  font: inherit;
+}
+.wa-add button {
+  padding: 11px;
+  font-size: 14px;
+}
+.wa-contact {
+  justify-content: space-between;
+}
+.wa-list {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+  font-size: 14px;
+}
+.wa-review {
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+}
+.wa-body {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+  color: #f5f8ff;
+}
+@media (max-width: 650px) {
+  .wa-controls button {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .wa-controls svg {
+    display: none;
+  }
+  .wa-add {
+    grid-template-columns: 1fr;
+  }
+  .wa-contact {
+    font-size: 13px;
+  }
+}

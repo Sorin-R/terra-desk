@@ -1,0 +1,55 @@
+# Separate database and keys from the trial. No public ports on the database or receiver.
+services:
+  db:
+    ports: !reset []
+    networks: !override [private]
+  imap:
+    profiles: [fixtures]
+  mailpit:
+    profiles: [fixtures]
+    ports: !reset []
+  intake:
+    profiles: [fixtures]
+  dispatcher:
+    profiles: [fixtures]
+  worker:
+    profiles: [fixtures]
+  qualifier:
+    profiles: [fixtures]
+  api:
+    environment:
+      DESK_TRIAL: "0"
+      DESK_REQUIRE_OWNER: "1"
+      DESK_VPS_STAGE: live
+      DESK_DOMAIN: ${DESK_DOMAIN:-desk.example.test}
+    volumes: !override
+      - api:/keys:ro
+      - data:/data:ro
+      - shadowdata:/shadowdata:ro
+      - ${DESK_PRIVATE:?}/connections:/connections
+  hostinger:
+    volumes: !override
+      - shadow:/keys:ro
+      - shadowdata:/shadowdata:ro
+      - ${DESK_PRIVATE:?}/connections/hostinger:/settings:ro
+      - ${DESK_PRIVATE:?}/mail:/private:ro
+  sent-sync:
+    volumes: !override
+      - dispatcher:/keys:ro
+      - shadowdata:/shadowdata:ro
+      - ${DESK_PRIVATE:?}/connections/hostinger:/settings:ro
+      - ${DESK_PRIVATE:?}/mail:/private:ro
+  pilot-reply:
+    volumes: !override
+      - dispatcher:/keys:ro
+      - shadowdata:/shadowdata:ro
+      - ${DESK_PRIVATE:?}/connections/hostinger:/settings:ro
+      - ${DESK_PRIVATE:?}/mail:/private:ro
+  meta:
+    ports: !reset []
+    volumes: !override
+      - meta:/keys:ro
+      - shadowdata:/shadowdata:ro
+      - ${DESK_PRIVATE:?}/connections/meta:/settings:ro
+      - ${DESK_PRIVATE:?}/connections/whatsapp:/whatsapp:ro
+      - ${DESK_PRIVATE:?}/meta:/meta:ro

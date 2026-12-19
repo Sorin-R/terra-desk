@@ -1,0 +1,33 @@
+.pilot-panel {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.review .pilot-panel {
+  border-radius: 14px;
+  padding: 15px;
+  background: #13254061;
+  border: 1px solid var(--edge);
+}
+.pilot-event {
+  border-left: 2px solid var(--blue);
+  padding-left: 12px;
+}
+.pilot-event p {
+  white-space: pre-wrap;
+}
+.pilot-panel h3 svg {
+  color: #bde4ff;
+}
+.priority > .metric strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 660px) {
+  .page-title:has(.review-actions) {
+    flex-wrap: wrap;
+  }
+  .page-title .review-actions {
+    gap: 5px;
+  }
+}
