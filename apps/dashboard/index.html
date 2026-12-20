@@ -3,10 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="./loading.css" />
     <title>Terra Desk</title>
   </head>
   <body style="margin: 0">
     <div id="root"></div>
+    <div id="desk-loader" role="status" aria-live="polite">
+      <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+        <path d="M6 41 32 28 58 41 32 54Z" fill="#598df2" />
+        <path d="M6 31 32 18 58 31 32 44Z" fill="#87c5ff" />
+        <path d="M6 21 32 8 58 21 32 34Z" fill="#d3edff" />
+      </svg>
+      <strong>Terra Desk</strong>
+      <span>Opening your workspace…</span>
+    </div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>

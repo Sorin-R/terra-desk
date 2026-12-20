@@ -88,10 +88,21 @@ async function preparePhoto(file: File) {
   }
 }
 
-export function useAppearance() {
+export function useAppearance(authenticated: boolean) {
   const [saved, setSaved] = useState(readLook)
   const [editing, setEditing] = useState(false)
+  const [ready, setReady] = useState(saved.background !== 'Photo')
   useLayoutEffect(() => {
+    try {
+      document
+        .getElementById('desk-loader')
+        ?.classList.toggle('still', localStorage.getItem('motion') === 'off')
+    } catch {
+      // The system motion preference still applies when browser storage is blocked.
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (!authenticated) return
     // Clear private images when the authenticated dashboard unmounts.
     return () => {
       const root = document.documentElement
@@ -103,11 +114,32 @@ export function useAppearance() {
       root.style.removeProperty('--desk-photo')
       root.style.removeProperty('--desk-tint')
     }
-  }, [])
+  }, [authenticated])
   useLayoutEffect(() => {
-    apply(saved)
-  }, [saved, editing])
+    if (authenticated) apply(saved)
+  }, [authenticated, saved, editing])
+  useLayoutEffect(() => {
+    if (!authenticated || ready || !saved.photo) return
+    // Keep the loader visible while the browser decodes the local image.
+    let cancelled = false
+    const image = new Image()
+    image.src = saved.photo
+    image.decode().then(
+      () => {
+        if (!cancelled) setReady(true)
+      },
+      () => {
+        if (cancelled) return
+        setSaved({ mode: saved.mode, tint: saved.tint, background: 'Plain' })
+        setReady(true)
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [authenticated, ready, saved])
   return {
+    ready,
     open: () => setEditing(true),
     dialog: editing && <Editor initial={saved} close={() => setEditing(false)} commit={setSaved} />,
   }

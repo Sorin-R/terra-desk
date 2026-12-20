@@ -35,6 +35,7 @@ import {
   X,
   Layers3,
 } from 'lucide-react'
+import type { Directory } from '../../packages/contracts/accounts.ts'
 import type { Case, Today } from '../../packages/contracts/index.ts'
 import '@fontsource-variable/inter/index.css'
 import {
@@ -306,9 +307,25 @@ function linkedPage(shadow: boolean | undefined) {
     if (hash === location.hash && (name !== 'Hostinger' || shadow)) return name
   }
 }
-function Dashboard({ data }: { data: Today }) {
+function Workspace({ data }: { data: Today | undefined }) {
+  // Either protected response confirms the session. The directory often arrives first.
   const directory = useDirectory()
-  const businesses = directory.data?.businesses ?? []
+  const appearance = useAppearance(Boolean(data || directory.data?.businesses))
+  if (!data || !appearance.ready) return null
+  return (
+    <Dashboard data={data} businesses={directory.data?.businesses ?? []} appearance={appearance} />
+  )
+}
+
+function Dashboard({
+  data,
+  businesses,
+  appearance,
+}: {
+  data: Today
+  businesses: Directory['businesses']
+  appearance: ReturnType<typeof useAppearance>
+}) {
   const currentName =
     businesses.find((b) => b.id === activeBusiness)?.name ??
     (primaryBusiness ? 'Example Studio' : 'Business')
@@ -317,7 +334,6 @@ function Dashboard({ data }: { data: Today }) {
     [search, setSearch] = useState(''),
     [selected, select] = useState('')
   const [panel, setPanel] = useState('')
-  const appearance = useAppearance()
   function editAppearance() {
     setPanel('')
     appearance.open()
@@ -986,7 +1002,7 @@ function Dashboard({ data }: { data: Today }) {
   )
 }
 function App() {
-  const { data, isError, isPending, refetch } = useQuery<Today | null>({
+  const { data, isError, refetch } = useQuery<Today | null>({
     queryKey: ['today'],
     queryFn: async () => {
       const r = await businessFetch('/v1/cases')
@@ -1007,8 +1023,7 @@ function App() {
         <button onClick={() => refetch()}>Retry</button>
       </div>
     )
-  if (isPending) return <div className="blank">Opening desk…</div>
-  return data ? <Dashboard data={data} /> : <Login />
+  return data === null ? <Login /> : <Workspace data={data} />
 }
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>

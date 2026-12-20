@@ -89,12 +89,55 @@ test('Appearance previews, persists locally and resets without contacting a prov
     buffer: Buffer.from('broken'),
   })
   await expect(modal.getByRole('alert')).toBeVisible()
-  await input.setInputFiles('apps/dashboard/neural.png')
+  // Use a distinct local image so the default wallpaper cannot pass the refresh test.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')!
+    const gradient = ctx.createLinearGradient(0, 0, 300, 150)
+    gradient.addColorStop(0, '#073945')
+    gradient.addColorStop(0.5, '#387d92')
+    gradient.addColorStop(1, '#e39876')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, 300, 150)
+    return canvas.toDataURL().split(',')[1]!
+  })
+  await input.setInputFiles({
+    name: 'coast.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  })
   await expect(html).toHaveAttribute('data-wallpaper', 'Photo')
   await expect(modal.getByRole('alert')).toHaveCount(0)
   await expect(modal).toBeInViewport({ ratio: 0.97 })
   await button('Save').click()
+  // Hold the inbox open after the authenticated directory response.
+  let resume!: () => void
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route(
+    '**/v1/cases',
+    async (route) => {
+      await waiting
+      await route.fallback()
+    },
+    { times: 1 },
+  )
   await page.reload()
+  const loader = page.locator('#desk-loader')
+  await expect(loader).toBeVisible()
+  await expect(html).toHaveAttribute('data-wallpaper', 'Photo')
+  await expect(page.locator('#root')).toHaveCSS('background-image', /data:image\/jpeg;base64,/)
+  expect(
+    await page.evaluate(() => {
+      const { photo } = JSON.parse(localStorage.getItem('desk.appearance.v1')!)
+      return getComputedStyle(document.getElementById('root')!).backgroundImage.includes(photo)
+    }),
+  ).toBe(true)
+  await expect(html).toHaveCSS('--desk-glass-opacity', '35%')
+  resume()
+  await expect(shell).toBeVisible()
+  await expect(loader).toBeHidden()
   await expect(html).toHaveAttribute('data-wallpaper', 'Photo')
   expect(
     await html.evaluate((el) =>
@@ -127,4 +170,40 @@ test('Appearance previews, persists locally and resets without contacting a prov
   await expect(html).toHaveAttribute('data-mode', 'light')
   expect(writes).toEqual([])
   expect(errors).toEqual([])
+})
+
+test('Loading and signed-out screens keep private photos hidden without a session', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'desk.appearance.v1',
+      JSON.stringify({
+        mode: 'dark',
+        background: 'Photo',
+        tint: '#8456ca',
+        photo: 'data:image/jpeg;base64,AAAA',
+      }),
+    )
+  })
+  let finish!: () => void
+  const hold = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  await page.route('**/v1/**', async (route) => {
+    await hold
+    await route.fulfill({ status: 401, json: { error: 'Sign in required' } })
+  })
+  await page.goto('/')
+  const loader = page.locator('#desk-loader')
+  await expect(loader).toBeVisible()
+  await expect(loader.locator('path').first()).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('#root')).not.toHaveCSS('background-image', /url\(/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-wallpaper')
+  finish()
+  await expect(page.locator('.access')).toBeVisible()
+  await expect(loader).toBeHidden()
+  await expect(page.locator('html')).not.toHaveAttribute('data-wallpaper')
+  await expect(page.locator('html')).not.toHaveAttribute('style', /--desk-photo/)
 })
