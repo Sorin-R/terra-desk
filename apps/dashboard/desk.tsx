@@ -6,7 +6,7 @@ import { SkillsPage, AgentReport } from './agent.tsx'
 import { Connections } from './connections.tsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider, useQuery, useMutation } from '@tanstack/react-query'
+import { QueryClientProvider, useQuery, useMutation } from '@tanstack/react-query'
 import {
   ArrowRight,
   Inbox,
@@ -57,8 +57,8 @@ import { InboxReport } from './inbox-metrics.tsx'
 import { Hostinger, HostingerOverview } from './shadow.tsx'
 
 import { useAppearance } from './appearance.tsx'
+import { client } from './startup.ts'
 
-const client = new QueryClient()
 async function post(path: string, data: unknown) {
   const response = await businessFetch('/v1/' + path, {
     method: 'POST',
@@ -326,6 +326,11 @@ function Dashboard({
   businesses: Directory['businesses']
   appearance: ReturnType<typeof useAppearance>
 }) {
+  React.useLayoutEffect(() => {
+    const bar = document.getElementById('desk-progress')
+    bar?.setAttribute('aria-valuenow', '3')
+    bar?.style.setProperty('--progress', '1')
+  }, [])
   const currentName =
     businesses.find((b) => b.id === activeBusiness)?.name ??
     (primaryBusiness ? 'Example Studio' : 'Business')
@@ -1025,8 +1030,10 @@ function App() {
     )
   return data === null ? <Login /> : <Workspace data={data} />
 }
-createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={client}>
-    <App />
-  </QueryClientProvider>,
-)
+export function mount() {
+  createRoot(document.getElementById('root')!).render(
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>,
+  )
+}

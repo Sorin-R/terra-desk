@@ -19,7 +19,8 @@ body {
   margin: 0;
   min-width: 320px;
 }
-#root {
+:root[data-original-look] #root,
+:root:not([data-mode]) #root:not(:empty) {
   background:
     linear-gradient(#08112824, #08112834),
     url(./neural.png) center/100% 100% no-repeat;

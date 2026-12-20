@@ -1,75 +1,116 @@
-/* HTML renders before React. Keep the default wallpaper off the sign-in check. */
-:root:not([data-wallpaper]) #root:empty {
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    var(--glass-fill, #1c3354),
-    var(--plain, #0e172c) 72%
-  );
+/* Keep the initial canvas clear until the selected wallpaper can be drawn. */
+:root:not([data-wallpaper]):has(#root:empty) {
+  background: transparent;
+}
+:root:not([data-wallpaper]) #root:empty + #desk-loader:not(.failed) {
+  visibility: hidden;
 }
 #desk-loader {
   position: fixed;
-  top: 50%;
-  left: 50%;
+  inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: min(274px, calc(100% - 32px));
-  padding: 26px 18px 28px;
+  gap: 16px;
+  width: min(300px, calc(100% - 40px));
+  padding: 21px 24px;
+  border-radius: 22px;
   margin: 0;
-  border-radius: 26px;
+  border: 1px solid var(--edge);
   background: transparent;
-  border: 1px solid var(--edge, #ffffff30);
   box-shadow:
-    0 18px 64px #06173440,
-    inset 0 1px #ffffff26;
-  text-align: center;
+    0 14px 55px #07172f38,
+    inset 0 1px #ffffff20;
+  color: inherit;
   pointer-events: none;
 }
 #root:not(:empty) + #desk-loader {
+  visibility: hidden;
+}
+#root:has(> .shell) + #desk-loader:not(.still) {
+  opacity: 0;
+  transition:
+    opacity 120ms ease 100ms,
+    visibility 0s linear 220ms;
+  z-index: 10;
+}
+.desk-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#desk-message {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.desk-spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  animation: desk-spin 780ms linear infinite;
+}
+#desk-progress {
+  height: 5px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+#desk-progress span,
+#desk-progress::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+#desk-progress span {
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform 140ms ease-out;
+}
+#desk-progress::after {
+  content: '';
+  background: linear-gradient(90deg, transparent 15%, currentColor, transparent 85%);
+  animation: desk-travel 1.2s ease-in-out infinite;
+  opacity: 0.8;
+}
+@keyframes desk-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes desk-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+#desk-loader.failed {
+  background: #14223c;
+  color: white;
+}
+#desk-loader.failed .desk-spinner,
+#desk-loader.failed #desk-progress {
   display: none;
 }
-#desk-loader strong {
-  font-size: 21px;
-  font-weight: 640;
-  letter-spacing: -0.04em;
-}
-#desk-loader span {
-  font-size: 13px;
+#desk-retry {
   color: inherit;
-  font-weight: 500;
+  pointer-events: auto;
 }
-#desk-loader svg {
-  width: 56px;
-  height: 56px;
-  margin-bottom: 6px;
-  stroke: none;
-  filter: drop-shadow(0 4px 8px #1766cc40);
-}
-:root[data-mode='light'] #desk-loader svg {
-  filter: brightness(0.87) saturate(1.4);
-}
-#desk-loader path {
-  animation: desk-lift 1.55s ease-in-out infinite;
-}
-#desk-loader path:nth-child(2) {
-  animation-delay: 120ms;
-}
-#desk-loader path:last-child {
-  animation-delay: 240ms;
-}
-@keyframes desk-lift {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-6px);
-  }
+#desk-loader.still #desk-progress::after {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  #desk-loader path {
+  #desk-progress::after {
+    display: none;
+  }
+  .desk-spinner {
     animation: none;
   }
 }

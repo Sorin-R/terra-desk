@@ -3,62 +3,18 @@ import { Check, ImagePlus, Moon, Palette, RotateCcw, Sun, X } from 'lucide-react
 import './appearance.css'
 import './light.css'
 
-const storageKey = 'desk.appearance.v1'
-const wallpapers = ['Neural', 'Aurora', 'Sunset', 'Lagoon', 'Plain'] as const
-const swatches = {
-  Original: '#1c2940',
-  Ocean: '#2478cb',
-  Jade: '#118475',
-  Violet: '#8456ca',
-  Berry: '#bd467a',
-  Amber: '#cf7825',
-  Slate: '#68768c',
-}
-type Look = {
-  mode: 'light' | 'dark'
-  background: (typeof wallpapers)[number] | 'Photo'
-  tint: string
-  transparency?: number
-  photo?: string
-}
-const original: Look = { mode: 'dark', background: 'Neural', tint: swatches.Original }
-
-function isOriginalPalette(look: Look) {
-  return look.mode === 'dark' && look.tint === original.tint && look.background === 'Neural'
-}
-
-// The original Neural gradient is roughly half transparent. Other themes use flat glass.
-function glassTransparency(look: Look) {
-  return look.transparency ?? (isOriginalPalette(look) ? 50 : look.mode === 'light' ? 13 : 18)
-}
-
-function readLook(): Look {
-  try {
-    const { mode, background, tint, photo, transparency } = JSON.parse(
-      localStorage.getItem(storageKey) || '{}',
-    )
-    if (
-      (mode !== 'dark' && mode !== 'light') ||
-      typeof tint !== 'string' ||
-      !/^#[a-f0-9]{6}$/i.test(tint)
-    )
-      return original
-    const look: Look = { mode, background, tint }
-    if (Number.isInteger(transparency) && transparency >= 0 && transparency <= 100)
-      look.transparency = transparency
-    if (wallpapers.includes(background)) return look
-    if (
-      background === 'Photo' &&
-      typeof photo === 'string' &&
-      photo.length <= 1500000 &&
-      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)
-    )
-      return { ...look, photo }
-  } catch {
-    /* A private browser may block storage. */
-  }
-  return original
-}
+import {
+  apply,
+  clearLook,
+  glassTransparency,
+  original,
+  readLook,
+  storageKey,
+  swatches,
+  wallpapers,
+  type Look,
+} from './theme.ts'
+import { prepareWallpaper, releaseWallpaper } from './startup.ts'
 
 // Decode and re-encode locally. Only the resized pixels are stored in this browser.
 async function preparePhoto(file: File) {
@@ -92,77 +48,33 @@ export function useAppearance(authenticated: boolean) {
   const [saved, setSaved] = useState(readLook)
   const [editing, setEditing] = useState(false)
   const [ready, setReady] = useState(saved.background !== 'Photo')
+  useLayoutEffect(
+    () => () => {
+      releaseWallpaper()
+      clearLook()
+    },
+    [],
+  )
   useLayoutEffect(() => {
-    try {
-      const loader = document.getElementById('desk-loader')
-      loader?.classList.toggle('still', localStorage.getItem('motion') === 'off')
-      loader?.classList.toggle('contrast', localStorage.getItem('contrast') === 'on')
-    } catch {
-      // The system motion preference still applies when browser storage is blocked.
+    if (!ready && authenticated) {
+      let cancelled = false
+      void prepareWallpaper(saved).then((look) => {
+        if (!cancelled) {
+          setSaved(look)
+          setReady(true)
+        }
+      })
+      return () => {
+        cancelled = true
+      }
     }
-  }, [])
-  useLayoutEffect(() => {
-    // Restore the sign-in screen when the workspace unmounts.
-    return () => {
-      const root = document.documentElement
-      delete root.dataset.originalLook
-      delete root.dataset.adjustedGlass
-      root.style.removeProperty('--desk-glass-opacity')
-      delete root.dataset.mode
-      delete root.dataset.wallpaper
-      root.style.removeProperty('--desk-photo')
-      root.style.removeProperty('--desk-tint')
-    }
-  }, [])
-  useLayoutEffect(() => {
-    apply(saved, authenticated)
-  }, [authenticated, saved, editing])
-  useLayoutEffect(() => {
-    if (!authenticated || ready || !saved.photo) return
-    // Keep the loader visible while the browser decodes the local image.
-    let cancelled = false
-    const image = new Image()
-    image.src = saved.photo
-    image.decode().then(
-      () => {
-        if (!cancelled) setReady(true)
-      },
-      () => {
-        if (cancelled) return
-        setSaved({ mode: saved.mode, tint: saved.tint, background: 'Plain' })
-        setReady(true)
-      },
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [authenticated, ready, saved])
+    apply(saved, authenticated && ready)
+  }, [authenticated, ready, saved, editing])
   return {
     ready,
     open: () => setEditing(true),
     dialog: editing && <Editor initial={saved} close={() => setEditing(false)} commit={setSaved} />,
   }
-}
-
-function apply(look: Look, authenticated = true) {
-  const root = document.documentElement
-  const transparency = glassTransparency(look)
-  root.toggleAttribute('data-original-look', isOriginalPalette(look))
-  root.toggleAttribute('data-adjusted-glass', isOriginalPalette(look) && transparency !== 50)
-  root.style.setProperty('--desk-glass-opacity', 100 - transparency + '%')
-  root.dataset.mode = look.mode
-  if (look.tint === original.tint) root.style.removeProperty('--desk-tint')
-  else root.style.setProperty('--desk-tint', look.tint)
-  // Glass and bundled backgrounds can render immediately. Never expose a photo before sign-in.
-  if (look.background === 'Photo' && !authenticated) {
-    delete root.dataset.wallpaper
-    root.style.removeProperty('--desk-photo')
-    return
-  }
-  root.dataset.wallpaper = look.background
-  if (look.background === 'Photo' && look.photo)
-    root.style.setProperty('--desk-photo', 'url("' + look.photo + '")')
-  else root.style.removeProperty('--desk-photo')
 }
 
 function Editor({
