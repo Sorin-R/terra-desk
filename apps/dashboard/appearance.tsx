@@ -18,26 +18,42 @@ type Look = {
   mode: 'light' | 'dark'
   background: (typeof wallpapers)[number] | 'Photo'
   tint: string
+  transparency?: number
   photo?: string
 }
 const original: Look = { mode: 'dark', background: 'Neural', tint: swatches.Original }
+
+function isOriginalPalette(look: Look) {
+  return look.mode === 'dark' && look.tint === original.tint && look.background === 'Neural'
+}
+
+// The original Neural gradient is roughly half transparent. Other themes use flat glass.
+function glassTransparency(look: Look) {
+  return look.transparency ?? (isOriginalPalette(look) ? 50 : look.mode === 'light' ? 13 : 18)
+}
+
 function readLook(): Look {
   try {
-    const { mode, background, tint, photo } = JSON.parse(localStorage.getItem(storageKey) || '{}')
+    const { mode, background, tint, photo, transparency } = JSON.parse(
+      localStorage.getItem(storageKey) || '{}',
+    )
     if (
       (mode !== 'dark' && mode !== 'light') ||
       typeof tint !== 'string' ||
       !/^#[a-f0-9]{6}$/i.test(tint)
     )
       return original
-    if (wallpapers.includes(background)) return { mode, background, tint }
+    const look: Look = { mode, background, tint }
+    if (Number.isInteger(transparency) && transparency >= 0 && transparency <= 100)
+      look.transparency = transparency
+    if (wallpapers.includes(background)) return look
     if (
       background === 'Photo' &&
       typeof photo === 'string' &&
       photo.length <= 1500000 &&
       /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)
     )
-      return { mode, background, tint, photo }
+      return { ...look, photo }
   } catch {
     /* A private browser may block storage. */
   }
@@ -80,6 +96,8 @@ export function useAppearance() {
     return () => {
       const root = document.documentElement
       delete root.dataset.originalLook
+      delete root.dataset.adjustedGlass
+      root.style.removeProperty('--desk-glass-opacity')
       delete root.dataset.mode
       delete root.dataset.wallpaper
       root.style.removeProperty('--desk-photo')
@@ -97,10 +115,10 @@ export function useAppearance() {
 
 function apply(look: Look) {
   const root = document.documentElement
-  root.toggleAttribute(
-    'data-original-look',
-    look.mode === 'dark' && look.tint === original.tint && look.background === 'Neural',
-  )
+  const transparency = glassTransparency(look)
+  root.toggleAttribute('data-original-look', isOriginalPalette(look))
+  root.toggleAttribute('data-adjusted-glass', isOriginalPalette(look) && transparency !== 50)
+  root.style.setProperty('--desk-glass-opacity', 100 - transparency + '%')
   root.dataset.mode = look.mode
   root.dataset.wallpaper = look.background
   if (look.tint === original.tint) root.style.removeProperty('--desk-tint')
@@ -120,6 +138,7 @@ function Editor({
   commit: (value: Look) => void
 }) {
   const [look, update] = useState(initial)
+  const transparency = glassTransparency(look)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -257,6 +276,20 @@ function Editor({
             </label>
           </div>
         </fieldset>
+        <div className="look-transparency">
+          <label htmlFor="glass-transparency">Glass transparency</label>
+          <span aria-hidden="true">{transparency}%</span>
+          <input
+            id="glass-transparency"
+            type="range"
+            min="0"
+            max="100"
+            value={transparency}
+            aria-valuetext={transparency + '%'}
+            onChange={(e) => update({ ...look, transparency: e.target.valueAsNumber })}
+          />
+          <small>Higher contrast keeps the dashboard opaque.</small>
+        </div>
         <small>Saved only in this browser. Your photo stays on this device.</small>
         {error && <p role="alert">{error}</p>}
       </div>

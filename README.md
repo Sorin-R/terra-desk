@@ -18,7 +18,7 @@ Review messages from your website, email and social channels in one place. Keep 
 | Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://terraconnect.co.uk/terra-forms/). |
 | Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |
 
-Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint. Your choices stay in your browser.
+Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint. Adjust **Glass transparency** from 0% (solid) to 100% (clear), then select **Save**. Higher contrast overrides transparency. Your choices stay in your browser.
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 

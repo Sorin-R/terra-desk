@@ -33,9 +33,14 @@
   --glass-base: #111b31;
   --glass-tint: var(--desk-tint, #233351);
   --glass-fill: color-mix(in srgb, var(--glass-tint) 29%, var(--glass-base));
+  --glass-shine: #ffffff0f;
   --glass:
-    linear-gradient(115deg, #ffffff0c, transparent),
-    color-mix(in srgb, var(--glass-fill) 82%, transparent);
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--glass-shine) var(--desk-glass-opacity), transparent),
+      transparent
+    ),
+    color-mix(in srgb, var(--glass-fill) var(--desk-glass-opacity), transparent);
   --look-bg: #15233cf7;
   --choice: #b4ddff;
   --on-choice: #0c2540;
@@ -46,9 +51,7 @@
   --glass-base: #f7faff;
   --glass-tint: var(--desk-tint, #93b4e8);
   --glass-fill: color-mix(in srgb, var(--glass-tint) 22%, var(--glass-base));
-  --glass:
-    linear-gradient(115deg, #ffffff40, transparent),
-    color-mix(in srgb, var(--glass-fill) 87%, transparent);
+  --glass-shine: #ffffff4a;
   --look-bg: #f7fafff7;
   --choice: #1757a6;
   --on-choice: white;
@@ -64,6 +67,7 @@
   background-attachment: fixed;
 }
 :root[data-mode]:not([data-original-look]) .shell,
+:root[data-adjusted-glass] .shell:not(.contrast),
 .look-preview > div {
   background: var(--glass);
   backdrop-filter: blur(17px) saturate(118%);
@@ -281,6 +285,40 @@ body:has(.appearance[open]) {
   opacity: 0;
   cursor: pointer;
   z-index: 1;
+}
+.look-transparency {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 4px 0 10px;
+  font-weight: 600;
+}
+.look-transparency span {
+  color: var(--choice);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.look-transparency input[type='range'] {
+  grid-column: 1 / -1;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  accent-color: var(--choice);
+  cursor: pointer;
+}
+.look-transparency input:focus-visible {
+  outline-color: var(--choice);
+}
+.look-transparency small {
+  grid-column: 1 / -1;
+  display: none;
+}
+.contrast .look-transparency small {
+  display: block;
 }
 .look-actions {
   border-top: 1px solid var(--edge);
