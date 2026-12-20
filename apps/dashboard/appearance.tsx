@@ -94,16 +94,15 @@ export function useAppearance(authenticated: boolean) {
   const [ready, setReady] = useState(saved.background !== 'Photo')
   useLayoutEffect(() => {
     try {
-      document
-        .getElementById('desk-loader')
-        ?.classList.toggle('still', localStorage.getItem('motion') === 'off')
+      const loader = document.getElementById('desk-loader')
+      loader?.classList.toggle('still', localStorage.getItem('motion') === 'off')
+      loader?.classList.toggle('contrast', localStorage.getItem('contrast') === 'on')
     } catch {
       // The system motion preference still applies when browser storage is blocked.
     }
   }, [])
   useLayoutEffect(() => {
-    if (!authenticated) return
-    // Clear private images when the authenticated dashboard unmounts.
+    // Restore the sign-in screen when the workspace unmounts.
     return () => {
       const root = document.documentElement
       delete root.dataset.originalLook
@@ -114,9 +113,9 @@ export function useAppearance(authenticated: boolean) {
       root.style.removeProperty('--desk-photo')
       root.style.removeProperty('--desk-tint')
     }
-  }, [authenticated])
+  }, [])
   useLayoutEffect(() => {
-    if (authenticated) apply(saved)
+    apply(saved, authenticated)
   }, [authenticated, saved, editing])
   useLayoutEffect(() => {
     if (!authenticated || ready || !saved.photo) return
@@ -145,16 +144,22 @@ export function useAppearance(authenticated: boolean) {
   }
 }
 
-function apply(look: Look) {
+function apply(look: Look, authenticated = true) {
   const root = document.documentElement
   const transparency = glassTransparency(look)
   root.toggleAttribute('data-original-look', isOriginalPalette(look))
   root.toggleAttribute('data-adjusted-glass', isOriginalPalette(look) && transparency !== 50)
   root.style.setProperty('--desk-glass-opacity', 100 - transparency + '%')
   root.dataset.mode = look.mode
-  root.dataset.wallpaper = look.background
   if (look.tint === original.tint) root.style.removeProperty('--desk-tint')
   else root.style.setProperty('--desk-tint', look.tint)
+  // Glass and bundled backgrounds can render immediately. Never expose a photo before sign-in.
+  if (look.background === 'Photo' && !authenticated) {
+    delete root.dataset.wallpaper
+    root.style.removeProperty('--desk-photo')
+    return
+  }
+  root.dataset.wallpaper = look.background
   if (look.background === 'Photo' && look.photo)
     root.style.setProperty('--desk-photo', 'url("' + look.photo + '")')
   else root.style.removeProperty('--desk-photo')

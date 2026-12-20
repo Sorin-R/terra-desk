@@ -1,6 +1,10 @@
 /* HTML renders before React. Keep the default wallpaper off the sign-in check. */
 :root:not([data-wallpaper]) #root:empty {
-  background: radial-gradient(ellipse at 50% 40%, #1c3354, #0e172c 72%);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    var(--glass-fill, #1c3354),
+    var(--plain, #0e172c) 72%
+  );
 }
 #desk-loader {
   position: fixed;
@@ -14,8 +18,7 @@
   padding: 26px 18px 28px;
   margin: 0;
   border-radius: 26px;
-  background: color-mix(in srgb, var(--look-bg, #15233c) 88%, transparent);
-  backdrop-filter: blur(20px) saturate(120%);
+  background: transparent;
   border: 1px solid var(--edge, #ffffff30);
   box-shadow:
     0 18px 64px #06173440,
@@ -33,7 +36,8 @@
 }
 #desk-loader span {
   font-size: 13px;
-  color: var(--muted);
+  color: inherit;
+  font-weight: 500;
 }
 #desk-loader svg {
   width: 56px;

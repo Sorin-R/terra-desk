@@ -134,6 +134,12 @@ input:focus-visible {
   clip-path: inset(50%);
 }
 .shell,
+.access,
+:root[data-original-look] #desk-loader {
+  background: linear-gradient(110deg, #1c253b70, #1c294055), #101a322e;
+  backdrop-filter: blur(14px) saturate(110%);
+}
+.shell,
 .access {
   width: 100%;
   max-width: 1480px;
@@ -141,8 +147,6 @@ input:focus-visible {
   margin: auto;
   display: flex;
   gap: var(--pad);
-  background: linear-gradient(110deg, #1c253b70, #1c294055), #101a322e;
-  backdrop-filter: blur(14px) saturate(110%);
   border: 1px solid #ebf7ff3d;
   box-shadow:
     0 25px 90px #0206195e,
@@ -153,7 +157,8 @@ input:focus-visible {
 .shell {
   min-height: clamp(650px, 87svh, 930px);
 }
-.shell.contrast {
+.shell.contrast,
+:root[data-original-look] #desk-loader.contrast {
   background: #111e35ef;
   --muted: #f1f5ff;
 }

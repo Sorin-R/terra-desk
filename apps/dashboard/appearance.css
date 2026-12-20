@@ -67,12 +67,15 @@
   background-attachment: fixed;
 }
 :root[data-mode]:not([data-original-look]) .shell,
+:root[data-mode]:not([data-original-look]) #desk-loader,
 :root[data-adjusted-glass] .shell:not(.contrast),
+:root[data-adjusted-glass] #desk-loader:not(.contrast),
 .look-preview > div {
   background: var(--glass);
   backdrop-filter: blur(17px) saturate(118%);
 }
-:root[data-mode]:not([data-original-look]) .shell.contrast {
+:root[data-mode]:not([data-original-look]) .shell.contrast,
+:root[data-mode]:not([data-original-look]) #desk-loader.contrast {
   background: color-mix(in srgb, var(--glass-base) 78%, var(--glass-fill));
 }
 body:has(.appearance[open]) {

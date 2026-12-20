@@ -135,8 +135,16 @@ test('Appearance previews, persists locally and resets without contacting a prov
     }),
   ).toBe(true)
   await expect(html).toHaveCSS('--desk-glass-opacity', '35%')
+  await expect(html).toHaveCSS('--desk-tint', '#387834')
+  const glass = (element: Element) => {
+    const style = getComputedStyle(element)
+    return [style.backgroundColor, style.backgroundImage, style.backdropFilter]
+  }
+  const loadingGlass = await loader.evaluate(glass)
+  expect(loadingGlass[0]).toMatch(/\/ 0\.35\)$/)
   resume()
   await expect(shell).toBeVisible()
+  expect(await shell.evaluate(glass)).toEqual(loadingGlass)
   await expect(loader).toBeHidden()
   await expect(html).toHaveAttribute('data-wallpaper', 'Photo')
   expect(
@@ -199,11 +207,14 @@ test('Loading and signed-out screens keep private photos hidden without a sessio
   const loader = page.locator('#desk-loader')
   await expect(loader).toBeVisible()
   await expect(loader.locator('path').first()).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('html')).toHaveCSS('--desk-tint', '#8456ca')
+  await expect(loader).toHaveCSS('background-color', /\/ 0\.82\)$/)
   await expect(page.locator('#root')).not.toHaveCSS('background-image', /url\(/)
   await expect(page.locator('html')).not.toHaveAttribute('data-wallpaper')
   finish()
   await expect(page.locator('.access')).toBeVisible()
   await expect(loader).toBeHidden()
   await expect(page.locator('html')).not.toHaveAttribute('data-wallpaper')
-  await expect(page.locator('html')).not.toHaveAttribute('style', /--desk-photo/)
+  await expect(page.locator('html')).not.toHaveAttribute('style', /--desk-photo|--desk-tint/)
+  await expect(page.locator('html')).not.toHaveAttribute('data-mode')
 })
