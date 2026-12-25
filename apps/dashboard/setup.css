@@ -1,0 +1,136 @@
+.gs.card {
+  width: min(100%, 920px);
+  margin: 0 auto 22px;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.gs-top,
+.gs-buttons,
+.gs-result,
+.gs-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gs-top span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.gs nav {
+  margin: 22px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.gs nav button {
+  min-width: 0;
+  padding: 10px 6px;
+  white-space: normal;
+  text-align: left;
+  font-size: 14px;
+}
+.gs nav button[aria-current],
+.gs-next {
+  background: #b9e0ff;
+  color: #102039;
+  font-weight: 700;
+}
+.gs-body {
+  padding: 18px 0;
+  border-block: 1px solid var(--edge);
+  margin-bottom: 18px;
+}
+.gs-body small {
+  color: var(--muted);
+}
+.gs-body h2 {
+  margin: 6px 0 14px;
+  font-size: 24px;
+}
+.gs-body p {
+  line-height: 1.55;
+  max-width: 68ch;
+}
+.gs-body > a,
+.gs-buttons a,
+.gs-link {
+  color: inherit;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.gs-body > a {
+  display: block;
+  margin: 14px 0;
+}
+.gs-buttons {
+  justify-content: space-between;
+}
+.gs-buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.gs-body > form {
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  margin-top: 18px;
+}
+.gs-body > form h3 {
+  margin: 0;
+}
+.gs-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.gs-body > form label {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.gs-body > form input {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.gs img {
+  object-fit: contain;
+  margin: 10px 0;
+  border-radius: 12px;
+}
+.gs-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 18px 0;
+  line-height: 1.4;
+}
+.gs-confirm input {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  margin: 1px 0;
+}
+.gs-link {
+  margin: 0 0 12px;
+}
+@media (max-width: 660px) {
+  .gs nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gs-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gs-body > form {
+    padding: 10px;
+  }
+  .gs-top span {
+    margin-left: 0;
+  }
+}

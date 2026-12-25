@@ -56,6 +56,7 @@ import { RecoveryDialog } from './recovery.tsx'
 import { displayPreference } from './theme.ts'
 
 // Keep login and the sample dashboard independent of the inbox and sales tools.
+const GuidedSetup = React.lazy(() => import('./setup.tsx'))
 const Accounts = React.lazy(async () => ({ default: (await import('./accounts.tsx')).Accounts }))
 const SalesPage = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesPage }))
 const SalesReport = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesReport }))
@@ -365,6 +366,7 @@ const extra = primaryBusiness
 const stages = ['On track', 'Due soon', 'Overdue']
 const pageLinks = new Map([
   ['Settings', '#settings'],
+  ['Guided setup', '#setup'],
   ['Hostinger', '#hostinger'],
   ['Reports', '#reports'],
   ['Skills', '#skills'],
@@ -496,6 +498,13 @@ function Dashboard({
   const logout = useMutation({
     mutationFn: () => post('logout', {}),
     onSuccess: () => {
+      try {
+        for (const key of Object.keys(sessionStorage)) {
+          if (key.startsWith('desk.setup.v1.')) sessionStorage.removeItem(key)
+        }
+      } catch {
+        // Storage can be unavailable in private browsing. Always finish signing out.
+      }
       client.clear()
       location.reload()
     },
@@ -821,6 +830,8 @@ function Dashboard({
           {page === 'Overview' ? (
             <>
               <h1 className="sr">Today</h1>
+              {!preparing && (trial || !businesses.length || currentName === 'Example Studio') &&
+                <button className="ag-link" onClick={() => go('Guided setup')}>Start guided setup →</button>}
               {data.shadow && (
                 <>
                   <SalesNotice />
@@ -1012,8 +1023,12 @@ function Dashboard({
               <Health data={data} />
             </div>
           )}
+          {page === 'Guided setup' && (
+            <GuidedSetup business={currentName} recover={() => setRecoveryOpen(true)} inbox={Boolean(data.shadow)} />
+          )}
           {page === 'Settings' && (
             <>
+              <button className="ag-link" onClick={() => go('Guided setup')}>Guided setup →</button>
               <button className="ag-link" onClick={editAppearance} aria-haspopup="dialog">
                 <Palette /> Appearance
               </button>
