@@ -1,5 +1,7 @@
 # Messenger and Instagram · Phase 1E
 
+The links below open a local Docker trial. On a VPS, use the same sections on your own HTTPS dashboard. Live connections and delivery require a configured live installation.
+
 The local desk accepts incoming direct messages for one Facebook Page and one Instagram professional account in the same Meta developer app. Each sender gets one conversation per account and channel. The latest message appears in the inbox with up to 20 earlier messages, including replies accepted through the dashboard. Media is flagged for manual checking. Comments, group conversations and historic imports are outside this phase.
 
 ## Instagram with Unified Login
@@ -7,9 +9,9 @@ The local desk accepts incoming direct messages for one Facebook Page and one In
 For a professional account using **API setup with Unified login**, keep the existing Messenger Page and token in place.
 
 1. Open your Meta app → Use cases → Manage messaging & content on Instagram → Customize → API setup with Unified login. Under **Generate access tokens**, use **Add account**. Accept the tester invitation in Instagram on the web under **Settings → Website permissions → Apps and websites → Tester Invites**. Return to Meta to generate the test token. See [Meta’s setup instructions](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started).
-2. Verify access for `instagram_basic` and `instagram_manage_messages`. Open [Connections](http://127.0.0.1:4310/#settings) → Instagram. Select **Unified Login**. Paste the new token locally and choose **Check Instagram**. Leave the account ID empty for a single assigned account. For multiple accounts, provide the intended professional account ID. Confirm the username and ID, then choose **Save to .env**. The receiver reloads the saved account. This checks identity only.
+2. Verify access for `instagram_basic` and `instagram_manage_messages`. Open [Connections](http://127.0.0.1:14320/#settings) → Instagram. Select **Unified Login**. Paste the new token locally and choose **Check Instagram**. Leave the account ID empty for a single assigned account. For multiple accounts, provide the intended professional account ID. Confirm the username and ID, then choose **Save to .env**. The receiver reloads the saved account. This checks identity only.
 3. In the Instagram use case, open **Configure webhooks**. Use the same current HTTPS receiver URL and verify token as Messenger. Select **messages** for the Instagram object. Leave the Page callback unchanged. Each professional account also needs its own app subscription for **messages** using the assigned Instagram account ID and the Unified Login token. See [Meta’s webhook instructions](https://developers.facebook.com/documentation/instagram-platform/webhooks/setup).
-4. Test from a separate eligible Instagram account. In [Unified Inbox](http://127.0.0.1:4310/#hostinger), select **Instagram**. Confirm the incoming text and approve a single reply if appropriate. A verified callback alone does not prove DM delivery.
+4. Test from a separate eligible Instagram account. In [Unified Inbox](http://127.0.0.1:14320/#hostinger), select **Instagram**. Confirm the incoming text and approve a single reply if appropriate. A verified callback alone does not prove DM delivery.
 
 ## Connect your developer app
 
@@ -19,7 +21,7 @@ In a private Windows PowerShell window, open your Terra Desk checkout. Replace t
 Set-Location -LiteralPath "$HOME\projects\terra-desk"
 ```
 
-Open [Settings → Connections](http://127.0.0.1:4310/#settings). Choose **Messenger** and use **Paste** for the app secret and Page access token from steps 1 and 2. Check that both character counts appear. Choose **Check Page** and confirm the Page name and ID before clicking **Save to .env**. For **Instagram**, select the login method in step 3. Use the same app secret and leave it blank if marked saved. Check the returned account and save. Linked Facebook Page mode checks only the local format. The receiver reloads without restarting the callback. Continue with step 5 for webhook subscriptions. Step 4 covers the older terminal setup.
+Open [Settings → Connections](http://127.0.0.1:14320/#settings). Choose **Messenger** and use **Paste** for the app secret and Page access token from steps 1 and 2. Check that both character counts appear. Choose **Check Page** and confirm the Page name and ID before clicking **Save to .env**. For **Instagram**, select the login method in step 3. Use the same app secret and leave it blank if marked saved. Check the returned account and save. Linked Facebook Page mode checks only the local format. The receiver reloads without restarting the callback. Continue with step 5 for webhook subscriptions. Step 4 covers the older terminal setup.
 
 1. Open [Meta for Developers](https://developers.facebook.com/apps/) and select the Example Studio app. Check the app ID before continuing. Use the same app for both products. Keep the app secret and access tokens out of screenshots, chats and source control.
 2. Find the app secret under **App settings → Basic**. In **Messenger → API Setup** or the equivalent Messenger use case, connect the Facebook Page. Obtain its numeric **Page ID** and a **Page access token**. Messenger needs `pages_messaging`. Check the [Page webhook instructions](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages) for Page installation and subscriptions.
@@ -35,7 +37,7 @@ node --import tsx scripts/meta-setup.ts --verify
 ```
 
 5. In the app's webhook settings, enter the current HTTPS callback URL ending in `/webhooks/meta` and paste the local verification token into **Verify token**. Choose **Verify and save**. Subscribe to **messages** on the **Page** and **Instagram** objects you use and enable the subscription for the connected assets. Use the same callback and verification token for both. If a callback already handles another integration, check its dependencies before replacing it. Verification tests the URL and token only. Each channel needs its own incoming event to demonstrate delivery.
-6. Test from a permitted second account. Send one new direct message to each business account and open [Unified Inbox](http://127.0.0.1:4310/#hostinger). Choose **Messenger** or **Instagram**. The dashboard refreshes every ten seconds. A test from a business account to itself will be ignored. App roles, access levels and Meta review may limit delivery before public launch.
+6. Test from a permitted second account. Send one new direct message to each business account and open [Unified Inbox](http://127.0.0.1:14320/#hostinger). Choose **Messenger** or **Instagram**. The dashboard refreshes every ten seconds. A test from a business account to itself will be ignored. App roles, access levels and Meta review may limit delivery before public launch.
 7. Check the conversation and account ID. Edit the local draft, click **Preview reply**, review the exact recipient and text, then approve and click **Send** only when ready. The desk restricts replies to 1,000 characters and 24 hours after the latest incoming message. A new message invalidates an older preview. No automated replies or retries run. If delivery is uncertain, inspect the native conversation first.
 
 ## If Check Page fails

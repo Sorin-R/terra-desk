@@ -1,0 +1,14 @@
+[Unit]
+Description=Terra Desk service and recovery checks
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/terra-desk
+ExecStart=/usr/bin/bash scripts/live.sh monitor
+UMask=0077
+TimeoutStartSec=120s
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true

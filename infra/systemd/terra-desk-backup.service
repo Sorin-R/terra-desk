@@ -1,0 +1,14 @@
+[Unit]
+Description=Terra Desk encrypted backup and restore verification
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/terra-desk
+ExecStart=/usr/bin/bash scripts/live.sh scheduled-backup
+UMask=0077
+TimeoutStartSec=45min
+Nice=12
+NoNewPrivileges=true
+PrivateTmp=true

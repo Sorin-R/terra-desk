@@ -1,0 +1,10 @@
+[Unit]
+Description=Terra Desk five-minute health check
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

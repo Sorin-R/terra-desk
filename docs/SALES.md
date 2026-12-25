@@ -1,8 +1,10 @@
 # Sales assistant · Phase 1H
 
+The links below open a local Docker trial. On a VPS, use the same sections on your own HTTPS dashboard. Live connections and delivery require a configured live installation.
+
 ## Daily use
 
-1. Open [Sales](http://127.0.0.1:4310/#sales). The pipeline collects admitted messages classified as Qualified lead or Product enquiry. Unreviewed AI suggestions can appear while the inbox is in Shadow. This local view never admits held messages or changes provider folders. Correct a classification in the inbox to add or remove a card.
+1. Open [Sales](http://127.0.0.1:14320/#sales). The pipeline collects admitted messages classified as Qualified lead or Product enquiry. Unreviewed AI suggestions can appear while the inbox is in Shadow. This local view never admits held messages or changes provider folders. Correct a classification in the inbox to add or remove a card.
 2. Select **Sales assistant** below a card’s stage to open the drafting tools at the top of the page. Select the customer’s name to read the original enquiry and AI assessment first. Under **Edit opportunity & follow-up**, enter a GBP opportunity value, a date or private notes and choose **Save opportunity**. The same tools are available on sales enquiries in the Unified Inbox.
 3. Choose **Reply**, **Estimate**, **Quotation** or **Follow-up**. Review the history setting and choose the draft button. This requests one paid OpenAI generation. The agent uses your business name, enabled skills for the channel and the matched offering. OpenAI receives masked text. Personal details can remain. Private deal notes are excluded.
 4. Check the text, scope and figures. For an estimate or quotation, explicitly confirm the scope and price. **Use in local draft** replaces the editable reply. Review every detail, preview the exact message, confirm its recipient and click Send yourself. Generating or inserting text never sends it. When the original channel cannot reply, the text is available to copy. A copy is not a sent message. Observe the channel's existing reply limits.

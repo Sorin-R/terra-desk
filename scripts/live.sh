@@ -17,6 +17,12 @@ dc() {
 }
 dc config --quiet </dev/null
 case "${1:-status}" in
+  scheduled-backup)
+    source scripts/live-ops.sh
+    desk_scheduled_backup /var/backups/terra-desk /etc/terra-desk-ops/passphrase ;;
+  monitor)
+    source scripts/live-ops.sh
+    desk_monitor /var/backups/terra-desk ;;
   build) dc build migrate ;;
   init) dc up -d --wait db; dc run --rm --no-deps -T migrate ;;
   stage) dc up -d --no-deps --wait api ;;

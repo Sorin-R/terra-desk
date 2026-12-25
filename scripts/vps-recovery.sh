@@ -1,4 +1,4 @@
-# Sourced by vps.sh. Only the freshly created archive can be rehearsed here.
+# Sourced by vps.sh and live-ops.sh. Only the freshly created archive can be rehearsed here.
 backup_check() (
   set +x
   set -euo pipefail
@@ -21,7 +21,7 @@ backup_check() (
     local rc=$?
     trap - EXIT
     if [[ -n "$sandbox" ]]; then docker rm -fv "$sandbox" >/dev/null || rc=1; fi
-    rm -f -- "$work"/{database.dump,roles.sql,keys.tar,manifest,archive.tar,records,verify.mjs}
+    rm -f -- "$work"/{database.dump,roles.sql,keys.tar,manifest,private.tar,archive.tar,records,verify.mjs}
     rmdir -- "$work"
     if ((rc)); then echo "Backup check stopped during $phase. Do not switch modes." >&2; fi
     exit "$rc"
@@ -53,9 +53,19 @@ backup_check() (
     "$key_image" -C /secrets -cf - . > "$work/keys.tar"
   printf 'Version: 1\nCheckout: %s\nDatabase image: %s\nCounts: %s\n' \
     "$(git rev-parse HEAD)" "$pg_image" "$before" > "$work/manifest"
-  tar -C "$work" -cf "$work/archive.tar" database.dump roles.sql keys.tar manifest
-  local dir
-  dir=$(mktemp -d "$HOME/terra-desk-backup-$(date -u +%Y%m%d-%H%M%S)-XXXXXXXX")
+  local dir private_hash='' archive_files=(database.dump roles.sql keys.tar manifest)
+  if [[ -n "${2:-}" ]]; then
+    [[ $1 == --passphrase-stdin && -d "$2" && -d "$DESK_PRIVATE" && ! -L "$DESK_PRIVATE" ]]
+    [[ -z "$(find "$DESK_PRIVATE" ! -type f ! -type d -print -quit)" ]]
+    phase='private configuration'
+    dir=$2
+    tar -C "$DESK_PRIVATE" -cf "$work/private.tar" .
+    private_hash=$(sha256sum "$work/private.tar")
+    archive_files+=(private.tar)
+  else
+    dir=$(mktemp -d "$HOME/terra-desk-backup-$(date -u +%Y%m%d-%H%M%S)-XXXXXXXX")
+  fi
+  tar -C "$work" -cf "$work/archive.tar" "${archive_files[@]}"
   archive="$dir/terra-desk.tar.gpg"
   phase='encryption'
   # With --no-options, GnuPG may not initialise its home on first use.
@@ -65,11 +75,15 @@ backup_check() (
   printf '%s\n' "$pass" | gpg "${gpg_args[@]}" --symmetric --cipher-algo AES256 \
     --output "$archive" "$work/archive.tar"
   unset pass
-  rm -f -- "$work"/{database.dump,roles.sql,keys.tar,manifest,archive.tar}
+  rm -f -- "$work"/{database.dump,roles.sql,keys.tar,manifest,private.tar,archive.tar}
   phase='archive verification'
   printf '%s\n' "$confirm" | gpg "${gpg_args[@]}" --output "$work/archive.tar" --decrypt "$archive"
   unset confirm
-  tar -C "$work" -xf "$work/archive.tar" database.dump roles.sql keys.tar manifest
+  tar -C "$work" -xf "$work/archive.tar" "${archive_files[@]}"
+  if [[ -n "$private_hash" ]]; then
+    printf '%s\n' "$private_hash" | sha256sum --check --status
+    tar -tf "$work/private.tar" >/dev/null
+  fi
   rm -f -- "$work/archive.tar"
   echo 'Archive decrypted. Starting isolated PostgreSQL restore.'
   phase='isolated database start'

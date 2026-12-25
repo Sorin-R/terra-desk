@@ -30,8 +30,8 @@ DESK_PORT=14320 TEST_DESK_TRIAL=yes npx --no-install playwright test tests/vps-t
 bash scripts/vps.sh stop
 echo 'PASS fresh installation and private trial sign-in'
 
-# Start from the immutable first release. The same project and volumes are reused.
-git archive 7c8e0806fd55b195b034979adc0380a7f64071ce | tar -x -C "$work/old"
+# Start from the previous stable release. The same project and volumes are reused.
+git archive 72972c93b08ac74f1dad05eca80c51719ceeeeca | tar -x -C "$work/old"
 (
   cd "$work/old"
   dc up -d --build --wait api
@@ -60,6 +60,7 @@ openssl rand -hex 32 | backup_check --passphrase-stdin
 dc up -d --build --wait api
 [[ "$(snapshot)" = "$before" ]]
 [[ "$(dc exec -T api node --import tsx apps/api/owner.ts status)" == browser ]]
-echo 'PASS upgrade from v0.1.0 with original encrypted enquiry, owner and authenticator'
+echo 'PASS upgrade from v0.2.0 with original encrypted enquiry, owner and authenticator'
 openssl rand -hex 32 | backup_check --passphrase-stdin
+source .github/verify-ops.sh
 OWNER_TEST_PROJECT="$project" TEST_RECOVERY=yes TEST_PREPARATION=yes node tests/browser-owner.mjs

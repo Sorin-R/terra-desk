@@ -1,10 +1,12 @@
 # Phase 1I · Businesses and connected accounts
 
+The links below open a local Docker trial. On a VPS, use the same sections on your own HTTPS dashboard. Live connections and delivery require a configured live installation.
+
 ## Add an account
 
-1. Open [Settings](http://127.0.0.1:4310/#settings). At the top of Connections, choose **Example Studio** or click **Add business** to create a separate brand.
+1. Open [Settings](http://127.0.0.1:14320/#settings). At the top of Connections, choose **Example Studio** or click **Add business** to create a separate brand.
 2. Select **Add account**, choose the provider and enter an identifiable label such as “Studio sales”. Enter the credentials in the dashboard only. Use **Verify and save**.
-3. Open the [Unified Inbox](http://127.0.0.1:4310/#hostinger). Choose the active business at the top of the dashboard. All accounts includes only that business. Select an individual account to narrow the list. Choose **All messages** for an initial test. The default Qualified view only shows classified leads. Check **Needs review** on the relevant channel if the message is missing.
+3. Open the [Unified Inbox](http://127.0.0.1:14320/#hostinger). Choose the active business at the top of the dashboard. All accounts includes only that business. Select an individual account to narrow the list. Choose **All messages** for an initial test. The default Qualified view only shows classified leads. Check **Needs review** on the relevant channel if the message is missing.
 4. Open an enquiry and inspect the receiving account. The reply uses this account. A new email also offers a **From** selector. Check the exact sender, recipient and text in the preview. Nothing is sent without manual approval.
 5. Use **Update** to replace credentials for the same identity. The account ID and business stay fixed. Updating a paused account reconnects it. **Pause** stops new polling and dispatch for that account. Work already in progress may finish. Mail catches up from the stored cursor after resuming. Events that arrive while a social account is paused are not replayed by the dashboard.
 
@@ -25,13 +27,13 @@ The existing primary Meta accounts supply the app and callback configuration. Us
 
 ## Business settings and privacy
 
-Each business has separate Skills, catalogue, analysis modes, pricing policy, tone and follow-up settings. Open [Skills](http://127.0.0.1:4310/#skills), select the business, add offerings and skills, then review **Channels** before enabling OpenAI. New businesses start with AI off. Adding an account to an existing business applies its current permissions and may incur API charges. Set up OpenAI and other tools separately for each business. The dashboard never falls back to another business’s key. Filtering modes and contact rules belong to the selected business. Automatic drafting and sending are disabled.
+Each business has separate Skills, catalogue, analysis modes, pricing policy, tone and follow-up settings. Open [Skills](http://127.0.0.1:14320/#skills), select the business, add offerings and skills, then review **Channels** before enabling OpenAI. New businesses start with AI off. Adding an account to an existing business applies its current permissions and may incur API charges. Set up OpenAI and other tools separately for each business. The dashboard never falls back to another business’s key. Filtering modes and contact rules belong to the selected business. Automatic drafting and sending are disabled.
 
 Incoming history and replies are scoped to the receiving account. Approved classification examples are shared only within the business. The dashboard stores additional credentials encrypted in Postgres and restricts database access by worker role. Keep the Docker encryption volume with an encrypted backup. Primary credentials continue to use the existing settings files.
 
 The signed-in owner can see all businesses. Keep separate installations for independent clients who should not be able to view one another’s records. Switching businesses reloads the dashboard and clears unsaved drafts, previews and cached results. Each tab remembers its active business for that session. The API checks account and message ownership for the selected business. All workspaces use the same installation, database and owner login.
 
-[Sales](http://127.0.0.1:4310/#sales) filters deals by business and account. **Preferences** edits the active business. [Reports](http://127.0.0.1:4310/#reports) shows retained messages by account, admitted sales opportunities, wins and owner-recorded won revenue. Held messages count towards received volume. One admitted lead or product enquiry counts as one opportunity.
+[Sales](http://127.0.0.1:14320/#sales) filters deals by business and account. **Preferences** edits the active business. [Reports](http://127.0.0.1:14320/#reports) shows retained messages by account, admitted sales opportunities, wins and owner-recorded won revenue. Held messages count towards received volume. One admitted lead or product enquiry counts as one opportunity.
 
 ## Local verification
 

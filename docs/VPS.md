@@ -12,7 +12,7 @@ Use Bash, Git, Docker Engine and a current Docker Compose plugin with support fo
 docker compose version
 docker compose ls -a
 ss -ltn 'sport = :14320'
-git clone --branch v0.2.0 https://github.com/Sorin-R/terra-desk.git
+git clone --branch v0.2.1 https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
 ```
 
@@ -81,6 +81,6 @@ Terra Desk includes deployment scripts for experienced operators. A fresh trial 
 - Review [accounts](ACCOUNTS.md), [messaging](META_SETUP.md), [WhatsApp](WHATSAPP_SETUP.md) and [AI settings](INBOX_AGENT.md). Configure only channels that you own. Provide your application's `MESSENGER_APP_ID` for Messenger. Keep provider credentials in private server storage, outside the repository. Check the mounts and file permissions in `compose.live.yaml`.
 - The live scripts use `terra-desk-community-live`, port 14321 and `~/.config/terra-desk-community`. Review volume names, database roles, encryption keys and owner provisioning before running them. The `build`, `init` and `stage` operations in `scripts/live.sh` do not transfer the trial owner, data or credentials automatically. Verify the owner in the target database and rehearse a restore first.
 - Keep the trial and live routers off the same hostname at the same time. Review `compose.live-https.yaml` before switching. Publishing and starting live services can activate public callbacks, mailbox access and external delivery. Avoid running two readers against the same mailbox. Verify each channel with an authorised test before admitting customer data.
-- Plan regular encrypted backups and restore tests. Check [security guidance](../SECURITY.md) before exposing the service.
+- Plan regular encrypted backups and restore tests. See [optional systemd timers](OPERATIONS.md). Check [security guidance](../SECURITY.md) before exposing the service.
 
 For help with production configuration, [request a professional installation quote](https://terraconnect.co.uk/terra-desk/#installation). You can use the software independently under the [MIT licence](../LICENSE).

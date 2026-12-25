@@ -1,4 +1,4 @@
-# Upgrade from Terra Desk v0.1.0 to v0.2.0
+# Upgrade from Terra Desk v0.1.0 or v0.2.0 to v0.2.1
 
 This release adds no database migration. Rebuilding the application will briefly interrupt access. Stop if your current installation differs from these examples. A custom installation needs its own configuration and rollback plan.
 
@@ -15,8 +15,8 @@ These examples use `terra-desk-local-trial`. If your original trial used `terra-
 From the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.2.0
-git switch --detach v0.2.0
+git fetch origin tag v0.2.1
+git switch --detach v0.2.1
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
