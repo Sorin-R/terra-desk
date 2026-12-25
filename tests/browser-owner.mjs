@@ -141,6 +141,71 @@ try {
   )
   assert.equal((await client.get(local + '/v1/cases')).status(), 200)
   assert.equal((await login(data)).status(), 401)
+  if (process.env.TEST_RECOVERY === 'yes') {
+    const freshOtp = async () => {
+      await wait(31000 - (Date.now() % 30000))
+      return token()
+    }
+    const headers = { origin: local, 'x-desk': '1' }
+    const issue = local + '/v1/session/recovery-code'
+    const reset = local + '/v1/password-reset'
+    const visitor = await browser.newPage({
+      ignoreHTTPSErrors: true,
+      viewport: { width: 390, height: 844 },
+    })
+    assert.equal((await visitor.request.post(issue, { headers, data: {} })).status(), 401)
+    assert.equal((await visitor.request.post(reset, { data: {} })).status(), 403)
+    const first = await client.post(issue, {
+      headers,
+      data: { email, password, otp: await freshOtp() },
+    })
+    assert.equal(first.status(), 200)
+    const previous = (await first.json()).code
+    assert.ok(typeof previous === 'string' && previous.length === 43)
+
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await page.getByRole('button', { name: 'Password recovery', exact: true }).click()
+    const enrol = page.getByRole('dialog', { name: 'Password recovery' })
+    await enrol.getByLabel('Owner email').fill(email)
+    await enrol.getByLabel('Current password').fill(password)
+    const issuedOtp = await freshOtp()
+    await enrol.getByLabel('Authenticator code').fill(issuedOtp)
+    await enrol.getByRole('button', { name: 'Generate code' }).click()
+    const code = await enrol.locator('code').innerText()
+    assert.ok(code.length === 43 && code !== previous)
+    await enrol.getByRole('button', { name: 'Done' }).click()
+    const next = randomBytes(24).toString('hex')
+    const replace = (saved, otp) =>
+      visitor.request.post(reset, {
+        headers,
+        data: { email, code: saved, otp, password: next },
+      })
+    assert.equal((await replace(code, issuedOtp)).status(), 401)
+    await visitor.goto(local + '/')
+    await visitor.getByRole('button', { name: 'Forgot password?' }).click()
+    const form = visitor.getByRole('dialog', { name: 'Reset password' })
+    await form.getByLabel('Owner email').fill(email)
+    await form.getByLabel('Recovery code').fill(code)
+    await form.getByLabel(/^New password/).fill(next)
+    await form.getByLabel('Confirm new password').fill(next)
+    const resetOtp = await freshOtp()
+    assert.equal((await replace(previous, resetOtp)).status(), 401)
+    assert.equal((await client.get(local + '/v1/cases')).status(), 200)
+    await form.getByLabel('Authenticator code').fill(resetOtp)
+    await form.getByRole('button', { name: 'Change password' }).click()
+    await form.getByRole('button', { name: 'Back to sign in' }).waitFor()
+    assert.equal((await visitor.request.get(local + '/v1/cases')).status(), 401)
+    assert.equal((await client.get(local + '/v1/cases')).status(), 401)
+    data.otp = await freshOtp()
+    assert.equal((await replace(code, data.otp)).status(), 401)
+    assert.equal((await login(data)).status(), 401)
+    data.password = next
+    assert.equal((await login(data)).status(), 200)
+    await visitor.close()
+    console.log(
+      'PASS saved code rotation, owner password reset, session revocation, replay checks and retained MFA',
+    )
+  }
   if (process.env.TEST_PREPARATION === 'yes') {
     // Same synthetic owner, session, data and API port. No public routing.
     args.push('-f', 'compose.prepare.yaml')
@@ -156,6 +221,8 @@ try {
     await page.getByText('Account changes are paused during VPS preparation.').waitFor()
     for (const route of [
       'fixtures',
+      'session/recovery-code',
+      'password-reset',
       'agent/accounts',
       'agent/test',
       'connections/openai/check',

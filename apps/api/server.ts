@@ -1,4 +1,5 @@
-import { browserEnabled, browserHost, credentials, verifyOwner } from './browser-login.ts'
+import { recoveryRoutes } from './recovery.ts'
+import { browserEnabled, browserHost, credentials, lockOwner, verifyOwner } from './browser-login.ts'
 import { live, preparing, requireOwner, trial, vps } from './deployment.ts'
 import { businessOf, guardBusiness } from './business.ts'
 import { formRoutes } from './forms.ts'
@@ -44,6 +45,7 @@ await app.register(helmet, {
   contentSecurityPolicy: {
     directives: {
       upgradeInsecureRequests: null,
+      connectSrc: ["'self'", 'https://api.github.com/repos/Sorin-R/terra-desk/releases/latest'],
       defaultSrc: ["'self'"],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
@@ -105,7 +107,7 @@ app.addHook('onRequest', async (req, res) => {
   if (path === '/v1/intake/quote') return
   if (req.method !== 'GET' && (req.headers.origin !== host || req.headers['x-desk'] !== '1'))
     return res.code(403).send({ error: 'Origin check failed' })
-  if (path === '/v1/login') return
+  if (path === '/v1/login' || (browser && path === '/v1/password-reset')) return
   const sid = req.session.get('sid')
   if (
     !sid ||
@@ -130,7 +132,7 @@ if (live)
     if (path === '/f/:id' && (req.method === 'POST' || req.method === 'OPTIONS')) return
     if (
       req.method !== 'GET' &&
-      !/^\/v1\/(login$|logout$|session\/remember$|agent\/|mail\/|connections\/|inbox-filter\/|shadow\/)/.test(
+      !/^\/v1\/(login$|logout$|password-reset$|session\/(remember|recovery-code)$|agent\/|mail\/|connections\/|inbox-filter\/|shadow\/)/.test(
         path,
       )
     )
@@ -159,6 +161,7 @@ if (trial)
         error: 'Live connections, paid AI and delivery are disabled in the VPS trial.',
       })
   })
+if (browser) recoveryRoutes(app)
 reviewRoutes(app)
 pilotRoutes(app)
 shadowRoutes(app)
@@ -262,15 +265,18 @@ app.post(
 app.post('/v1/session/remember', async (req, res) => {
   const sid = randomUUID()
   // Rotate the cookie while preserving the original sign-in time.
-  const result = await pool.query(
-    `WITH previous AS (
+  const result = await transaction(async (db) => {
+    if (browser) await lockOwner(db)
+    return db.query(
+      `WITH previous AS (
        DELETE FROM sessions WHERE id=$1 AND expires>now() AND NOT remembered
        RETURNING authenticated_at
      )
      INSERT INTO sessions(id,expires,authenticated_at,remembered)
      SELECT $2,now()+$3*interval '1 second',authenticated_at,true FROM previous`,
-    [req.session.get('sid'), sid, rememberedSeconds],
-  )
+      [req.session.get('sid'), sid, rememberedSeconds],
+    )
+  })
   if (!result.rowCount) return res.code(409).send({ error: 'Session changed. Refresh the desk.' })
   req.session.set('sid', sid)
   req.session.options({ maxAge: rememberedSeconds })

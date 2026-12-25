@@ -1,0 +1,86 @@
+name: Terra Desk checks
+on:
+  pull_request:
+  push:
+    branches: [main, 'release/**']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this version after all checks pass on main
+        type: boolean
+        required: true
+        default: false
+  schedule:
+    - cron: '37 6 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: desk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint && npm run typecheck
+      - run: npm test
+      - run: npm run build && npx --no-install vite build terra-forms --base=/forms/
+      - run: for script in scripts/*.sh .github/*.sh; do bash -n "$script"; done
+  integration:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - if: matrix.suite == 'core'
+        run: npm run verify
+      - if: matrix.suite == 'release'
+        run: bash .github/verify-release.sh
+  release-ready:
+    runs-on: ubuntu-latest
+    needs: [checks, integration]
+    if: always()
+    steps:
+      - name: Require both integration suites and all build checks
+        run: test "${{ needs.checks.result }}" = success && test "${{ needs.integration.result }}" = success
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: release-ready
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the checked revision only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Terra Desk v$version" --notes-file "docs/releases/v$version.md"

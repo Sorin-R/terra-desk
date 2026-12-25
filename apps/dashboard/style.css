@@ -1535,3 +1535,91 @@ dd {
     transition: none !important;
   }
 }
+.releases {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 28%);
+  gap: var(--gap);
+}
+.releases p {
+  color: var(--muted);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.releases label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  width: fit-content;
+}
+.releases input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.releases > div + div {
+  align-self: center;
+  text-align: center;
+}
+.releases .ag-link {
+  min-height: 44px;
+  width: 100%;
+}
+.releases [aria-live]:not(:empty) {
+  margin-top: 10px;
+}
+.releases a.ag-link {
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .releases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top .round {
+    height: 44px;
+    width: 44px;
+    flex: none;
+  }
+  header .tabs {
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+  header .tabs button {
+    padding-inline: 5px;
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+  header .tabs button:focus-visible {
+    outline-offset: -3px;
+    border-radius: 8px;
+  }
+  .popover button,
+  .view > .ag-link {
+    min-height: 44px;
+  }
+  .top .stamp {
+    min-width: 0;
+    margin-right: auto;
+  }
+  .access input:not([type='checkbox']),
+  .search input {
+    font-size: 16px;
+  }
+  .settings .toggle {
+    position: relative;
+  }
+  .settings .toggle::before {
+    content: '';
+    position: absolute;
+    inset: -12px -5px;
+  }
+}
+@media (max-width: 410px) {
+  .top .round {
+    width: 38px;
+    height: 38px;
+  }
+}

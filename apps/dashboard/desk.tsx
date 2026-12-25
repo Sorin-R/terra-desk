@@ -1,9 +1,7 @@
 import { trial, live, preparing, connectionsPaused } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness, switchBusiness } from './business.ts'
-import { Accounts, useDirectory } from './accounts.tsx'
-import { SalesPage, SalesReport, SalesNotice } from './sales.tsx'
-import { SkillsPage, AgentReport } from './agent.tsx'
-import { Connections } from './connections.tsx'
+import { useDirectory } from './directory.ts'
+import { useUpdates, UpdateSettings, ReleaseLink } from './updates.tsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider, useQuery, useMutation } from '@tanstack/react-query'
@@ -51,14 +49,50 @@ import {
 } from './widgets.tsx'
 import { date, urgency, contacts, outstanding } from './activity.ts'
 import './style.css'
-import { ReviewPane, Ledger } from './review.tsx'
-import { Pilot } from './pilot.tsx'
-import { InboxReport } from './inbox-metrics.tsx'
-import { Hostinger, HostingerOverview } from './shadow.tsx'
 
 import { useAppearance } from './appearance.tsx'
 import { client } from './startup.ts'
+import { RecoveryDialog } from './recovery.tsx'
 import { displayPreference } from './theme.ts'
+
+// Keep login and the sample dashboard independent of the inbox and sales tools.
+const Accounts = React.lazy(async () => ({ default: (await import('./accounts.tsx')).Accounts }))
+const SalesPage = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesPage }))
+const SalesReport = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesReport }))
+const SalesNotice = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesNotice }))
+const SkillsPage = React.lazy(async () => ({ default: (await import('./agent.tsx')).SkillsPage }))
+const AgentReport = React.lazy(async () => ({ default: (await import('./agent.tsx')).AgentReport }))
+const Connections = React.lazy(async () => ({ default: (await import('./connections.tsx')).Connections }))
+const ReviewPane = React.lazy(async () => ({ default: (await import('./review.tsx')).ReviewPane }))
+const Ledger = React.lazy(async () => ({ default: (await import('./review.tsx')).Ledger }))
+const Pilot = React.lazy(async () => ({ default: (await import('./pilot.tsx')).Pilot }))
+const InboxReport = React.lazy(async () => ({ default: (await import('./inbox-metrics.tsx')).InboxReport }))
+const Hostinger = React.lazy(async () => ({ default: (await import('./shadow.tsx')).Hostinger }))
+const HostingerOverview = React.lazy(async () => ({ default: (await import('./shadow.tsx')).HostingerOverview }))
+
+// Keep navigation usable if a view's chunk is unavailable after a deployment.
+class View extends React.Component<React.PropsWithChildren> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return (
+      <div className="view">
+        {this.state.failed ? (
+          <div className="blank" role="alert">
+            This view could not be loaded.
+            <button className="ag-link" onClick={() => location.reload()}>Reload Desk</button>
+          </div>
+        ) : (
+          <React.Suspense fallback={<div role="status">Loading view…</div>}>
+            {this.props.children}
+          </React.Suspense>
+        )}
+      </div>
+    )
+  }
+}
 
 async function post(path: string, data: unknown) {
   const response = await businessFetch('/v1/' + path, {
@@ -90,6 +124,7 @@ function Brand() {
 }
 function Login() {
   const browser = location.protocol === 'https:'
+  const [recovering, setRecovering] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const loginCommand = trial ? 'bash scripts/vps.sh login' : 'npm.cmd run login'
@@ -241,8 +276,24 @@ function Login() {
           <small>
             {remember ? 'Use only on a private device.' : 'You’ll be signed out after one hour.'}
           </small>
+          {browser && !preparing && (
+            <button
+              className="forgot-password"
+              type="button"
+              disabled={login.isPending}
+              onClick={() => {
+                setPassword('')
+                setOtp('')
+                login.reset()
+                setRecovering(true)
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
         </form>
       </div>
+      {recovering && <RecoveryDialog reset close={() => setRecovering(false)} />}
     </main>
   )
 }
@@ -355,7 +406,9 @@ function Dashboard({
   const [filter, setFilter] = useState('All'),
     [search, setSearch] = useState(''),
     [selected, select] = useState('')
+  const updates = useUpdates()
   const [panel, setPanel] = useState('')
+  const [recoveryOpen, setRecoveryOpen] = useState(false)
   function editAppearance() {
     setPanel('')
     appearance.open()
@@ -615,7 +668,7 @@ function Dashboard({
                   ) : (
                     <Icon />
                   )}
-                  {title === 'Notifications' && (alerts.length > 0 || problem) && <i />}
+                  {title === 'Notifications' && (alerts.length > 0 || problem || updates.available) && <i />}
                 </button>
               ))}
             {panel && (
@@ -650,7 +703,8 @@ function Dashboard({
                   <>
                     <h3>Notifications</h3>
                     {problem && <button onClick={() => go('Settings')}>Check intake status</button>}
-                    {!problem && !alerts.length && <p>No alerts right now.</p>}
+                    {updates.available && <ReleaseLink tag={updates.available} />}
+                    {!problem && !alerts.length && !updates.available && <p>No alerts right now.</p>}
                     {alerts.map((c) => (
                       <button key={c.id} onClick={() => open(c)}>
                         {c.info.name} · {c.info.flags[0] ?? urgency(c)}
@@ -699,6 +753,17 @@ function Dashboard({
                       <Settings />
                       Settings
                     </button>
+                    {location.protocol === 'https:' && !preparing && (
+                      <button
+                        onClick={() => {
+                          setPanel('')
+                          setRecoveryOpen(true)
+                        }}
+                      >
+                        <ShieldCheck />
+                        Password recovery
+                      </button>
+                    )}
                     <button onClick={() => logout.mutate()}>
                       <Power />
                       Sign out
@@ -717,7 +782,7 @@ function Dashboard({
             {data.dead > 0 ? data.dead + ' failed jobs.' : ''}
           </div>
         )}
-        <div className="view" key={page}>
+        <View key={page}>
           {preparing && (
             <div className="trial-banner" role="status">
               <ShieldCheck size={16} />
@@ -958,6 +1023,7 @@ function Dashboard({
               <button className="ag-link" onClick={() => go('Sales')}>
                 Sales &amp; approvals →
               </button>
+              <UpdateSettings updates={updates} />
               {connectionsPaused ? <Accounts /> : <Connections post={post} />}
               <div className="columns">
                 <section className="card settings">
@@ -1010,7 +1076,7 @@ function Dashboard({
               </div>
             </>
           )}
-        </div>
+        </View>
         <footer>
           <span>
             <Layers3 />
@@ -1024,6 +1090,7 @@ function Dashboard({
         </footer>
       </div>
       {appearance.dialog}
+      {recoveryOpen && <RecoveryDialog reset={false} close={() => setRecoveryOpen(false)} />}
     </main>
   )
 }

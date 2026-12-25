@@ -1,14 +1,13 @@
 import { connectionsPaused, preparing, trial } from './business.ts'
 import { activeBusiness as org, switchBusiness as choose, primaryBusiness } from './business.ts'
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Plus, Pause, Play, KeyRound, ArrowUpRight } from 'lucide-react'
 import { api } from './agent.tsx'
 import {
   providers,
   mailProviders,
   primary,
-  type Directory,
   type Credentials,
 } from '../../packages/contracts/accounts.ts'
 import { money } from '../../packages/contracts/sales.ts'
@@ -16,15 +15,8 @@ import { ChannelIcon } from './inbox-metrics.tsx'
 import type { MessageChannel } from '../../packages/contracts/shadow.ts'
 import './accounts.css'
 
-export function useDirectory() {
-  return useQuery({
-    queryKey: ['desk', 'agent', 'accounts'],
-    queryFn: () => api<Directory>('accounts'),
-    staleTime: 15000,
-    refetchInterval: 60000,
-    retry: false,
-  })
-}
+import { useDirectory } from './directory.ts'
+export { useDirectory }
 type SelectProps = { value: string; change: (id: string) => void }
 export function AccountFilter({ value, change }: SelectProps) {
   const { data } = useDirectory()

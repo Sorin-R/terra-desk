@@ -94,3 +94,47 @@ test('stale clipboard reads cannot replace edits and malformed previews cannot b
   await expect(input).toHaveValue('edited fixture')
   await expect(page.getByRole('button', { name: 'Save to .env' })).toHaveCount(0)
 })
+
+test('release checks are opt-in and show only validated updates on mobile', async ({ page }) => {
+  await mockWorkspace(page)
+  await page.setViewportSize({ width: 320, height: 700 })
+  let requests = 0
+  let unavailable = false
+  const release = 'https://github.com/Sorin-R/terra-desk/releases/tag/v999.0.0'
+  await page.route('https://api.github.com/**', (route) => {
+    requests++
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      status: unavailable ? 503 : 200,
+      json: { draft: false, prerelease: false, tag_name: 'v999.0.0', html_url: release },
+    })
+  })
+  await page.goto('/#settings')
+  const section = page.getByRole('region', { name: 'Software updates' })
+  const automatic = section.getByRole('checkbox')
+  const check = section.getByRole('button', { name: 'Check GitHub for updates' })
+  await expect(automatic).not.toBeChecked()
+  expect(requests).toBe(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await automatic.check()
+  await expect(section.getByRole('link')).toHaveAttribute('href', release)
+  await page.reload()
+  await expect(automatic).toBeChecked()
+  await expect(section.getByRole('link')).toHaveAttribute('href', release)
+  expect(requests).toBe(1)
+  await page.getByRole('button', { name: 'Notifications' }).click()
+  await expect(page.locator('.popover a')).toHaveAttribute('href', release)
+  await page.keyboard.press('Escape')
+  await automatic.uncheck()
+  await page.reload()
+  await expect(automatic).not.toBeChecked()
+  await expect(section.getByRole('link')).toHaveCount(0)
+  expect(requests).toBe(1)
+  unavailable = true
+  await check.click()
+  await expect(section).toContainText('Could not check GitHub')
+  unavailable = false
+  await check.click()
+  await expect(section.getByRole('link')).toHaveAttribute('href', release)
+  expect(requests).toBe(3)
+})

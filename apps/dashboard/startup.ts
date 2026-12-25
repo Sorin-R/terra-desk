@@ -6,16 +6,17 @@ import type { Look } from './theme.ts'
 export const client = new QueryClient()
 
 // Start the same query used by useDirectory while the dashboard chunk is in flight.
+export const directoryQuery = {
+  queryKey: ['desk', 'agent', 'accounts'],
+  queryFn: async (): Promise<Directory> => {
+    const response = await businessFetch('/v1/agent/accounts', { cache: 'no-store' })
+    if (!response.ok) throw Error('Directory unavailable')
+    return response.json()
+  },
+  retry: false,
+}
 export function loadDirectory() {
-  return client.fetchQuery({
-    queryKey: ['desk', 'agent', 'accounts'],
-    queryFn: async (): Promise<Directory> => {
-      const response = await businessFetch('/v1/agent/accounts', { cache: 'no-store' })
-      if (!response.ok) throw Error('Directory unavailable')
-      return response.json()
-    },
-    retry: false,
-  })
+  return client.fetchQuery(directoryQuery)
 }
 
 // Reuse the decode started before React loaded, then release the local image reference.

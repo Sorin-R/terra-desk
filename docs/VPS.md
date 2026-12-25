@@ -12,7 +12,7 @@ Use Bash, Git, Docker Engine and a current Docker Compose plugin with support fo
 docker compose version
 docker compose ls -a
 ss -ltn 'sport = :14320'
-git clone https://github.com/Sorin-R/terra-desk.git
+git clone --branch v0.2.0 https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
 ```
 
@@ -48,12 +48,7 @@ Use `bash scripts/vps.sh stop` to stop the trial without deleting its volumes. R
 
 Run `bash scripts/vps.sh owner` in a private interactive server terminal. Follow the prompts for your login, a unique password of 15 to 256 characters and a time-based authenticator. Keep your recovery information offline. This switches off terminal login codes and revokes existing sessions. Use HTTPS for the browser login.
 
-```sh
-bash scripts/vps.sh preflight
-bash scripts/vps.sh backup-check
-```
-
-The recovery check requires GnuPG and space for a temporary restore. Choose a strong backup passphrase, keep it separately and store a copy of the verified encrypted archive off the server. Back up your private configuration separately. Do not put archives, login details or connection files in Git.
+The backup check requires a published HTTPS trial with an owner. Complete step 4 before running it. Keep a separate host snapshot of your trial data and keys before changing configuration.
 
 ## 4. Optional HTTPS access
 
@@ -64,6 +59,19 @@ bash scripts/vps.sh publish
 ```
 
 Check the certificate and HTTP redirect, then sign in with your password and authenticator in a private browser window. To remove the trial routing labels, run `bash scripts/vps.sh unpublish`. Owner login stays enabled.
+
+### Rehearse recovery after publishing
+
+Once signed in over HTTPS, set up a [single-use password recovery code](RECOVERY.md). It is separate from the backup passphrase. To check the trial archive in an isolated PostgreSQL container, run
+
+```sh
+bash scripts/vps.sh preflight
+bash scripts/vps.sh backup-check
+```
+
+The recovery check requires GnuPG and space for a temporary restore. Choose a strong backup passphrase, keep it separately and store a copy of the verified encrypted archive off the server. Back up your private configuration separately. Do not put archives, login details or connection files in Git.
+
+The rehearsal restores a temporary database, checks row counts and database roles, verifies the owner and authenticator, and decrypts stored enquiries. It removes the temporary restore and keeps the encrypted archive. It does not replace your running database. Read the [upgrade guide](UPGRADE.md) before switching versions.
 
 ## 5. Plan a live deployment
 
