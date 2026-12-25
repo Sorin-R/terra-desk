@@ -4,6 +4,8 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
 cd "$(git rev-parse --show-toplevel)"
 work="$(mktemp -d "$RUNNER_TEMP/desk-trial-XXXXXXXX")"
+# The trial has a throwaway home. Keep the runner’s installed browser available.
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 export HOME="$work/home"
 mkdir "$HOME" "$work/old"
 unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_PROJECT_NAME DESK_PORT DESK_DOMAIN
