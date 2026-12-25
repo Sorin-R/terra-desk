@@ -1,405 +1,772 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList } from 'lucide-react'
-import { activeBusiness, connectionsPaused, preparing, trial } from './business.ts'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  RefreshCw,
+  Upload,
+} from 'lucide-react'
+import { activeBusiness, businessFetch, connectionsPaused, preparing, trial } from './business.ts'
 import { Accounts } from './accounts.tsx'
-import { useDirectory } from './directory.ts'
+import { DeskLogo } from './desk-logo.tsx'
+import { loadLogo } from './setup-logo.ts'
+import {
+  emptyCard,
+  missingSteps,
+  setupSteps as steps,
+  setupInput,
+  type Check as CheckId,
+  type Setup,
+} from '../../packages/contracts/setup.ts'
 import './setup.css'
 
-const steps = ['Business', 'Channels', 'Website form', 'Sales', 'Recovery', 'Test enquiry']
-const prefix = () => 'desk.setup.v1.' + (trial ? 'trial.' : 'business.') + activeBusiness
-const get = (key: string) => {
-  try {
-    return sessionStorage.getItem(prefix() + key) ?? ''
-  } catch {
-    return ''
+const endpoint = '/v1/agent/setup'
+const localKey = () => 'desk.setup.v1.trial.' + activeBusiness
+type Props = { business: string; recover: () => void; inbox: boolean }
+type State = { source: Setup; sample: boolean }
+function practice(business: string): State {
+  const initial: Setup = {
+    name: business,
+    days: 3,
+    step: 0,
+    revision: 0,
+    settingsRevision: 0,
+    checked: [],
+    card: emptyCard,
+    finished: false,
+    readiness: { channels: 0, mailbox: false, form: false },
   }
-}
-const put = (key: string, value: string) => {
   try {
-    sessionStorage.setItem(prefix() + key, value)
-    return true
+    if (preparing) return { source: initial, sample: false }
+    const data = JSON.parse(sessionStorage.getItem(localKey()) || 'null')
+    const parsed = setupInput.safeParse(data?.draft)
+    if (parsed.success)
+      return {
+        source: { ...initial, ...parsed.data, name: business, finished: false },
+        sample: data.sample === true,
+      }
   } catch {
-    return false
+    /* Private browsing may block storage. */
   }
+  return { source: initial, sample: false }
 }
 
-type Profile = { email: string; phone: string; logo: string }
-const blank = { email: '', phone: '', logo: '' }
-function readProfile(): Profile {
-  try {
-    const p: unknown = JSON.parse(get('.card'))
-    if (
-      typeof p === 'object' &&
-      p &&
-      'email' in p &&
-      typeof p.email === 'string' &&
-      'phone' in p &&
-      typeof p.phone === 'string' &&
-      'logo' in p &&
-      typeof p.logo === 'string' &&
-      (!p.logo || /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(p.logo))
-    ) {
-      return { email: p.email, phone: p.phone, logo: p.logo }
+export default function GuidedSetup(props: Props) {
+  const [revision, reload] = useState(0)
+  const [state, setState] = useState<State | null>(() =>
+    trial || preparing ? practice(props.business) : null,
+  )
+  const [error, fail] = useState(false)
+  useEffect(() => {
+    if (connectionsPaused) return
+    const task = new AbortController()
+    const timer = setTimeout(() => task.abort(), 12000)
+    let disposed = false
+    async function load() {
+      try {
+        const result = await businessFetch(endpoint, { cache: 'no-store', signal: task.signal })
+        if (!result.ok) throw Error()
+        const { readiness, ...draft } = await result.json()
+        const valid = setupInput.parse(draft)
+        if (
+          !Number.isInteger(readiness.channels) ||
+          typeof readiness.form !== 'boolean' ||
+          typeof readiness.mailbox !== 'boolean'
+        )
+          throw Error()
+        if (!disposed) setState({ source: { ...valid, readiness }, sample: false })
+      } catch {
+        if (!disposed) fail(true)
+      } finally {
+        clearTimeout(timer)
+      }
     }
-  } catch {
-    /* A new tab has no profile yet. */
+    void load()
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+      task.abort()
+    }
+  }, [revision])
+  function refresh() {
+    setState(null)
+    fail(false)
+    reload((n) => n + 1)
   }
-  return blank
+  if (!state)
+    return (
+      <section className="card gs" aria-label="Guided setup">
+        {error ? (
+          <>
+            <p role="alert">Could not load saved setup. Check your connection or sign in again.</p>
+            <button onClick={refresh}>Try again</button>
+          </>
+        ) : (
+          <p role="status">Loading your saved setup…</p>
+        )}
+      </section>
+    )
+  return <Wizard key={revision} {...props} initial={state} refresh={refresh} />
 }
 
-async function loadLogo(file: File) {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 1024 * 1024)
-    throw Error('Choose a JPG, PNG or WebP up to 1 MB.')
-  const bitmap = await createImageBitmap(file)
-  try {
-    const canvas = document.createElement('canvas')
-    const ratio = Math.min(1, 200 / Math.max(bitmap.width, bitmap.height))
-    canvas.width = Math.max(1, Math.round(bitmap.width * ratio))
-    canvas.height = Math.max(1, Math.round(bitmap.height * ratio))
-    const draw = canvas.getContext('2d')
-    if (!draw) throw Error()
-    draw.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/png')
-  } finally {
-    bitmap.close()
-  }
-}
-
-export default function GuidedSetup({
-  business,
+function Wizard({
+  initial,
+  refresh,
   recover,
   inbox,
-}: {
-  business: string
-  recover: () => void
-  inbox: boolean
-}) {
-  const { data } = useDirectory()
-  const accounts = (data?.accounts ?? []).filter((a) => a.business === activeBusiness && a.active)
-  const mailbox = accounts.some((a) => a.channel === 'email')
-  const [step, show] = useState(() => {
-    const index = Number(get('.step'))
-    return Number.isInteger(index) && index >= 0 && index < steps.length ? index : 0
-  })
-  const [card, edit] = useState(readProfile)
+  business,
+}: Props & { initial: State; refresh: () => void }) {
+  const client = useQueryClient()
+  const [value, set] = useState(initial.source)
+  const [sample, found] = useState(initial.sample)
+  const [days, setDays] = useState(String(initial.source.days))
+  const { card, checked, step, readiness } = value
   const [feedback, tell] = useState('')
-  const [doing, busy] = useState(false)
-  const [checked, mark] = useState(() => get('.confirmed').split(',').filter(Boolean))
+  const [conflict, block] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [imageBusy, decoding] = useState(false)
   const [health, verify] = useState<'idle' | 'busy' | 'ok' | 'error'>('idle')
-  const image = useRef(0)
-  const controller = useRef<AbortController | null>(null)
-  useEffect(
-    () => () => {
+  const [done, finish] = useState(initial.source.finished)
+  const [dirty, changed] = useState(false)
+  const [storageWarning, warn] = useState(false)
+  const [needsValidation, invalid] = useState(false)
+  const saving = useRef(false),
+    image = useRef(0),
+    task = useRef<AbortController | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const mounted = useRef(true)
+  const blocked = busy || imageBusy || conflict
+  const missing = trial
+    ? [!checked.includes('sales') ? 3 : -1, !sample ? 5 : -1].filter((i) => i >= 0)
+    : missingSteps(checked, readiness)
+  const complete = !preparing && health === 'ok' && !missing.length
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
       image.current++
-      controller.current?.abort()
-    },
-    [],
-  )
-  function move(target: number) {
-    image.current++
-    busy(false)
-    put('.step', String(target))
+      task.current?.abort()
+    }
+  }, [])
+  useEffect(() => {
+    if (!dirty || connectionsPaused) return
+    const leave = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', leave)
+    return () => window.removeEventListener('beforeunload', leave)
+  }, [dirty])
+  function change(patch: Partial<Setup>) {
+    set((v) => ({ ...v, ...patch, finished: false }))
+    changed(true)
+    finish(false)
     tell('')
-    show(target)
+    invalid(false)
   }
-  function confirm(id: string, label: string) {
+  function remember(next: Setup, isSample = sample) {
+    if (!trial) return
+    const { readiness: _, ...draft } = next
+    try {
+      sessionStorage.setItem(localKey(), JSON.stringify({ draft, sample: isSample }))
+      warn(false)
+    } catch {
+      warn(true)
+    }
+  }
+  function toggle(id: CheckId, on: boolean) {
+    const next = checked.filter(
+      (k) =>
+        k !== id &&
+        !(id === 'forms' && k === 'skipForms') &&
+        !(id === 'skipForms' && k === 'forms'),
+    )
+    if (on) next.push(id)
+    change({ checked: next })
+    if (trial) remember({ ...value, checked: next })
+  }
+  function confirm(id: CheckId, label: string, disabled = false) {
     return (
       <label className="gs-confirm">
         <input
           type="checkbox"
           checked={checked.includes(id)}
-          onChange={(event) => {
-            const next = event.currentTarget.checked
-              ? [...checked, id]
-              : checked.filter((k) => k !== id)
-            mark(next)
-            if (!put('.confirmed', next.join(',')))
-              tell('Browser storage is unavailable. Keep this page open.')
-          }}
+          disabled={disabled && !checked.includes(id)}
+          onChange={(e) => toggle(id, e.currentTarget.checked)}
         />
         {label}
       </label>
     )
   }
+  function go(next: number) {
+    verify('idle')
+    window.requestAnimationFrame(() => heading.current?.focus())
+    set((v) => ({ ...v, step: next }))
+  }
+  async function save(next = step, final = false) {
+    if (saving.current || imageBusy || conflict) return
+    if (preparing) {
+      go(next)
+      return
+    }
+    const { readiness: _, ...draft } = value
+    const parsed = setupInput.safeParse({
+      ...draft,
+      step: next,
+      finished: final,
+      days: days.trim() === '' ? null : Number(days),
+      card: { ...card, email: card.email.trim(), phone: card.phone.trim() },
+    })
+    if (!parsed.success) {
+      invalid(true)
+      const field = parsed.error.issues[0]?.path[0]
+      go(field === 'days' ? 3 : 0)
+      tell(
+        field === 'days'
+          ? 'Choose a whole number from 0 to 90.'
+          : 'Enter a business name and check the optional email and phone number.',
+      )
+      return
+    }
+    if (final && !complete) return
+    if (trial) {
+      const nextValue = { ...parsed.data, readiness }
+      remember(nextValue)
+      set(nextValue)
+      changed(false)
+      finish(final)
+      tell(
+        next !== step
+          ? ''
+          : final
+            ? 'Practice finished. No live settings changed.'
+            : 'Contact card saved in this tab.',
+      )
+      if (next !== step) go(next)
+      return
+    }
+    saving.current = true
+    setBusy(true)
+    tell('')
+    invalid(false)
+    const abort = new AbortController()
+    task.current = abort
+    const timer = setTimeout(() => abort.abort(), 15000)
+    try {
+      const r = await businessFetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Desk': '1' },
+        body: JSON.stringify(parsed.data),
+        signal: abort.signal,
+      })
+      const result = await r.json()
+      if (!mounted.current) return
+      if (!r.ok) {
+        if (r.status === 409 && result?.error?.includes('another tab')) block(true)
+        invalid(true)
+        tell(
+          r.status === 401
+            ? 'Sign in again to save setup.'
+            : result?.error || 'Could not save. Please try again.',
+        )
+        return
+      }
+      if (!Number.isInteger(result.revision) || !result.readiness) throw Error()
+      set({
+        ...parsed.data,
+        revision: result.revision,
+        settingsRevision: result.settingsRevision,
+        readiness: result.readiness,
+      })
+      setDays(String(parsed.data.days))
+      changed(false)
+      finish(final)
+      if (next !== step) go(next)
+      else tell(final ? 'Setup saved for this business.' : 'Progress saved for this business.')
+      void client.invalidateQueries({ queryKey: ['desk'] })
+    } catch {
+      if (mounted.current) {
+        invalid(true)
+        tell('Save not confirmed. Check the connection and retry. Your edits are still here.')
+      }
+    } finally {
+      clearTimeout(timer)
+      saving.current = false
+      if (mounted.current) setBusy(false)
+    }
+  }
   async function check() {
-    controller.current?.abort()
-    const task = new AbortController()
-    controller.current = task
-    const timer = window.setTimeout(() => task.abort(), 9000)
+    if (saving.current) return
+    task.current?.abort()
+    const job = new AbortController()
+    task.current = job
+    const timer = setTimeout(() => job.abort(), 9000)
     verify('busy')
     try {
-      const result = await fetch('/health', {
-        signal: task.signal,
+      const response = await fetch('/health', {
+        signal: job.signal,
         cache: 'no-store',
         credentials: 'omit',
       })
-      if (!result.ok || (await result.json())?.ok !== true) throw Error()
-      if (controller.current === task) verify('ok')
+      if (!response.ok || (await response.json())?.ok !== true) throw Error()
+      if (mounted.current && task.current === job) verify('ok')
     } catch {
-      if (controller.current === task) verify('error')
+      if (mounted.current && task.current === job) verify('error')
     } finally {
-      window.clearTimeout(timer)
+      clearTimeout(timer)
     }
   }
-  const required = trial
-    ? ['sample', 'sales']
-    : ['channels', 'forms', 'sales', 'backup', 'delivery']
-  const complete = !preparing && health === 'ok' && required.every((k) => checked.includes(k))
+  const status = preparing
+    ? 'Read-only'
+    : trial
+      ? 'Practice'
+      : done
+        ? 'Saved'
+        : dirty
+          ? 'Unsaved changes'
+          : 'Owner setup'
   return (
     <section className="card gs" aria-label="Guided setup">
       <header className="gs-top">
         <ClipboardList size={22} />
         <strong>{business}</strong>
-        <span>{preparing ? 'Read-only' : trial ? 'Practice' : 'Owner setup'}</span>
+        <span>{status}</span>
       </header>
-      <nav aria-label="Setup steps">
-        {steps.map((name, index) => (
-          <button
-            key={name}
-            aria-current={step === index ? 'step' : undefined}
-            onClick={() => move(index)}
-          >
-            {index + 1}. {name}
-          </button>
-        ))}
-      </nav>
-      <div className="gs-body">
-        <small aria-live="polite">
-          Step {step + 1} of {steps.length}
-        </small>
-        <h2>{steps[step]}</h2>
-        {step === 0 && (
-          <>
-            <p>
-              Choose the business for these enquiries. Each business keeps its own connections. You
-              can come back to this guide under Settings.
-            </p>
-            {!connectionsPaused && <Accounts />}
-            {!preparing && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  tell(
-                    put('.card', JSON.stringify(card))
-                      ? 'Contact card saved in this tab.'
-                      : 'Storage unavailable. Changes are temporary.',
-                  )
-                }}
-              >
-                <h3>Contact card</h3>
-                <p>
-                  Optional planning details for this tab only. These do not change your sending
-                  address or email signature.
-                </p>
-                <div className="gs-pair">
-                  <label>
-                    Contact email
-                    <input
-                      type="email"
-                      maxLength={254}
-                      value={card.email}
-                      onChange={(e) => edit({ ...card, email: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Business phone
-                    <input
-                      type="tel"
-                      maxLength={40}
-                      value={card.phone}
-                      onChange={(e) => edit({ ...card, phone: e.target.value })}
-                    />
-                  </label>
-                </div>
-                <label>
-                  Logo (JPG, PNG or WebP, up to 1 MB)
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0]
-                      e.target.value = ''
-                      if (!file) return
-                      const n = ++image.current
-                      busy(true)
-                      tell('')
-                      try {
-                        const logo = await loadLogo(file)
-                        if (image.current === n) edit((c) => ({ ...c, logo }))
-                      } catch {
-                        if (image.current === n)
-                          tell('Choose a readable JPG, PNG or WebP up to 1 MB.')
-                      } finally {
-                        if (image.current === n) busy(false)
-                      }
-                    }}
-                  />
-                </label>
-                {card.logo && (
-                  <img width={72} height={72} src={card.logo} alt="Business logo preview" />
-                )}
-                <div className="gs-buttons">
-                  <button disabled={doing}>Save contact card</button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      image.current++
-                      edit(blank)
-                      busy(false)
-                      tell(put('.card', '') ? 'Card cleared.' : 'Storage unavailable.')
-                    }}
-                  >
-                    Clear card
-                  </button>
-                </div>
-              </form>
-            )}
-          </>
-        )}
-        {step === 1 && (
-          <>
-            <p>
-              {connectionsPaused
-                ? 'Live inboxes are disabled here. Use the sample enquiry to practise.'
-                : 'Add the mailboxes or social accounts that belong to this business. Verifying a live account can start message collection.'}
-            </p>
-            {!connectionsPaused && (
-              <>
-                <Accounts />
-                <p>
-                  {accounts.length} active accounts. Check each connection in Settings before
-                  admitting enquiries.
-                </p>
-                {confirm('channels', 'I checked my chosen channels and reply addresses.')}
-              </>
-            )}
-            <a
-              href="https://terraconnect.co.uk/terra-desk/docs/#channels"
-              target="_blank"
-              rel="noreferrer"
+      <fieldset className="gs-fields" disabled={busy || health === 'busy' || conflict}>
+        <nav aria-label="Setup steps">
+          {steps.map((name, i) => (
+            <button
+              key={name}
+              aria-current={i === step ? 'step' : undefined}
+              disabled={imageBusy}
+              onClick={() => {
+                if (step !== i) void save(i)
+              }}
             >
-              Channel setup instructions
-            </a>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <p>
-              {connectionsPaused
-                ? 'Practise with the sample inbox. Create a receiver only after the live account is ready.'
-                : mailbox
-                  ? 'Select this business in Forms, connect the mailbox and import the original Terra Forms project JSON. Store the URL and one-time key in the server installer.'
-                  : 'Add an active email account before connecting a website form.'}
-            </p>
-            {mailbox && !connectionsPaused && <a href="/forms/">Open Forms</a>}
-            <a
-              href="https://terraconnect.co.uk/blog/connect-terra-forms-to-terra-desk/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Read the connection guide
-            </a>
-            {!connectionsPaused && confirm('forms', 'I tested the form or do not need one.')}
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <p>
-              In Sales, select a pipeline card. Open Edit opportunity &amp; follow-up and save a
-              date. Use Preferences to review your sales settings.
-            </p>
-            {!preparing && (
-              <>
-                <a href="#sales">Open Sales</a>
-                {confirm('sales', 'I checked the pipeline and saved a follow-up.')}
-              </>
-            )}
-          </>
-        )}
-        {step === 4 && (
-          <>
-            <p>
-              Save your single-use recovery code separately from your authenticator. Ask your server
-              operator to confirm that the last restore rehearsal passed and an encrypted copy is
-              off-site.
-            </p>
-            {!preparing && location.protocol === 'https:' && (
-              <button onClick={recover}>Password recovery</button>
-            )}
-            <a
-              href="https://github.com/Sorin-R/terra-desk/blob/v0.2.1/docs/OPERATIONS.md"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Backup and health checks
-            </a>
-            {!connectionsPaused &&
-              confirm('backup', 'I verified the recovery arrangements with the operator.')}
-          </>
-        )}
-        {step === 5 && (
-          <>
-            {card.logo && <img width={72} height={72} alt="Business logo" src={card.logo} />}
-            <p>{[business, card.email, card.phone].filter(Boolean).join(' · ')}</p>
-            <p>
-              {preparing
-                ? 'Delivery checks are paused.'
-                : trial
-                  ? 'Find Alex Morgan’s pottery enquiry in Unified Inbox. Confirm the date is still visible on the Sales card.'
-                  : 'Use an address you control. Submit a single test enquiry with a unique reference. Check the receiving account, sender and recipient before approving a reply.'}
-            </p>
-            {inbox && !preparing && <a href="#hostinger">Open Unified Inbox</a>}
-            {!preparing &&
-              (trial
-                ? confirm('sample', 'I found the sample enquiry.')
-                : confirm('delivery', 'I verified one enquiry and the authorised test delivery.'))}
-            <button disabled={health === 'busy'} onClick={check}>
-              Check server health
+              <span>{i + 1}.</span> {name}
             </button>
-            <p role="status">
-              {health === 'ok'
-                ? 'API and database responded.'
-                : health === 'error'
-                  ? 'Health check unavailable. Try again or contact the operator.'
-                  : health === 'busy'
-                    ? 'Checking…'
-                    : 'Checks the API and database without sending a message.'}
-            </p>
-            {!preparing && (
-              <strong className="gs-result">
-                {complete ? (
-                  <>
-                    <CheckCircle2 size={17} />{' '}
-                    {trial ? 'Practice complete' : 'Owner checklist complete'}
-                  </>
-                ) : (
-                  checked.filter((k) => required.includes(k)).length +
-                  ' of ' +
-                  required.length +
-                  ' confirmations'
+          ))}
+        </nav>
+        <div className="gs-progress" aria-hidden="true">
+          <span style={{ width: ((step + 1) / steps.length) * 100 + '%' }} />
+        </div>
+        <div className="gs-body">
+          <small aria-live="polite">
+            Step {step + 1} of {steps.length}
+          </small>
+          <h2 tabIndex={-1} ref={heading}>
+            {steps[step]}
+          </h2>
+          {step === 0 && (
+            <>
+              <p>
+                {trial
+                  ? 'Use fictional details to practise. This card stays in this tab until you sign out.'
+                  : preparing
+                    ? 'Review the steps here. Changes are paused while the server is being prepared.'
+                    : 'Select a business or add one. Save changes before switching workspaces. The name also appears in Skills.'}
+              </p>
+              {!connectionsPaused && <Accounts section="business" />}
+              {!preparing && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void save()
+                  }}
+                >
+                  <h3>{trial ? 'Practice contact card' : 'Business profile'}</h3>
+                  <p>
+                    {trial
+                      ? 'Try a logo and contact details.'
+                      : 'The logo appears on the Account button. Contact details stay inside Desk. They do not change the sending address or signature.'}
+                  </p>
+                  {!trial && (
+                    <label>
+                      Business name
+                      <input
+                        maxLength={100}
+                        required
+                        value={value.name}
+                        onChange={(e) => change({ name: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  <div className="gs-pair">
+                    <label>
+                      Contact email
+                      <input
+                        type="email"
+                        autoComplete="off"
+                        maxLength={254}
+                        value={card.email}
+                        onChange={(e) => change({ card: { ...card, email: e.target.value } })}
+                      />
+                    </label>
+                    <label>
+                      Business phone
+                      <input
+                        type="tel"
+                        autoComplete="off"
+                        maxLength={40}
+                        value={card.phone}
+                        onChange={(e) => change({ card: { ...card, phone: e.target.value } })}
+                      />
+                    </label>
+                  </div>
+                  <div className="gs-upload">
+                    {card.logo ? (
+                      <DeskLogo pixels={card.logo} />
+                    ) : (
+                      <Upload aria-hidden="true" size={28} />
+                    )}
+                    <label>
+                      Logo (JPG, PNG or WebP, up to 1 MB)
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          e.target.value = ''
+                          if (!file) return
+                          const id = ++image.current
+                          decoding(true)
+                          tell('')
+                          try {
+                            const logo = await loadLogo(file)
+                            if (image.current === id) {
+                              set((v) => ({ ...v, card: { ...v.card, logo }, finished: false }))
+                              changed(true)
+                              finish(false)
+                              invalid(false)
+                            }
+                          } catch {
+                            if (image.current === id) {
+                              invalid(true)
+                              tell(
+                                'Choose a readable JPG, PNG or WebP up to 1 MB and 16 megapixels.',
+                              )
+                            }
+                          } finally {
+                            if (image.current === id) decoding(false)
+                          }
+                        }}
+                      />
+                    </label>
+                    {card.logo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          image.current++
+                          decoding(false)
+                          change({ card: { ...card, logo: '' } })
+                        }}
+                      >
+                        Remove logo
+                      </button>
+                    )}
+                  </div>
+                  <div className="gs-buttons">
+                    <button disabled={blocked}>
+                      {trial ? 'Save contact card' : 'Save profile'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        image.current++
+                        decoding(false)
+                        change({ card: emptyCard })
+                        if (trial) remember({ ...value, card: emptyCard })
+                      }}
+                    >
+                      Clear card
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <p>
+                {connectionsPaused
+                  ? 'Live inboxes are disabled here. Review the sample enquiry in the trial.'
+                  : 'Only connect accounts you control. Verification can start message collection. Use Settings for primary accounts and callback details.'}
+              </p>
+              {!connectionsPaused && (
+                <>
+                  <Accounts section="channels" />
+                  <div className="gs-inline">
+                    <strong>
+                      {readiness.channels} configured{' '}
+                      {readiness.channels === 1 ? 'channel' : 'channels'}
+                    </strong>
+                    <button onClick={() => void save()}>
+                      <RefreshCw size={15} /> Refresh channels
+                    </button>
+                    <a href="#settings">Open Settings</a>
+                  </div>
+                  {readiness.channels === 0 && (
+                    <p>
+                      Connect an account, then refresh channels. A primary mailbox needs a
+                      successful read. Empty account slots do not count.
+                    </p>
+                  )}
+                  {confirm(
+                    'channels',
+                    'I checked my chosen channels and reply addresses.',
+                    !readiness.channels,
+                  )}
+                </>
+              )}
+              <a
+                href="https://terraconnect.co.uk/terra-desk/docs/#channels"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Channel setup instructions
+              </a>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <p>
+                {connectionsPaused
+                  ? 'Review the guide below. Live receivers are unavailable here.'
+                  : readiness.mailbox
+                    ? 'In Forms, select this business and connect its mailbox. Import the original Terra Forms project JSON. Keep the receiver URL and one-time key in the server installer.'
+                    : 'Connect an active email account before adding a website form. You can also skip this step.'}
+              </p>
+              {!connectionsPaused && (
+                <>
+                  <div className="gs-inline">
+                    {readiness.mailbox && (
+                      <a href="/forms/" target="_blank" rel="noreferrer">
+                        Open Forms
+                      </a>
+                    )}
+                    <button onClick={() => void save()}>
+                      <RefreshCw size={15} /> Refresh form status
+                    </button>
+                  </div>
+                  <p>
+                    {readiness.form
+                      ? 'A published form is connected to this business.'
+                      : 'No connected, published form found.'}
+                  </p>
+                  {confirm('forms', 'I tested my connected form.', !readiness.form)}
+                  {confirm('skipForms', 'I do not need a website form.')}
+                </>
+              )}
+              <a
+                href="https://terraconnect.co.uk/blog/connect-terra-forms-to-terra-desk/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Read the connection guide
+              </a>
+            </>
+          )}
+          {step === 3 && (
+            <>
+              {trial ? (
+                <p>
+                  Open Sales and select Alex Morgan’s pottery enquiry. Use Edit opportunity &amp;
+                  follow-up to save a date. Return here through Settings.
+                </p>
+              ) : (
+                <p>
+                  Choose the default delay for new sales reminders. Zero leaves dates unset.
+                  Existing follow-ups keep their dates.
+                </p>
+              )}
+              {!connectionsPaused && (
+                <div className="gs-inline">
+                  <label>
+                    Default reminder (days){' '}
+                    <input
+                      type="number"
+                      min="0"
+                      max="90"
+                      step="1"
+                      value={days}
+                      onChange={(e) => {
+                        setDays(e.target.value)
+                        change({ checked: checked.filter((id) => id !== 'sales') })
+                      }}
+                    />
+                  </label>
+                  <button onClick={() => void save()}>Save reminder</button>
+                </div>
+              )}
+              {!preparing && (
+                <>
+                  <a href="#sales">Open Sales</a>
+                  {confirm(
+                    'sales',
+                    trial
+                      ? 'I saved a follow-up on the sample enquiry.'
+                      : 'I reviewed the pipeline and reminder setting.',
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {step === 4 && (
+            <>
+              <p>
+                {trial
+                  ? 'Recovery for a live server requires separate credentials and a verified encrypted backup. No live credentials are needed in practice mode.'
+                  : 'Keep a recovery code separately from your authenticator. Ask the operator to confirm a successful restore and an encrypted backup away from the server.'}
+              </p>
+              {!connectionsPaused && location.protocol === 'https:' && (
+                <button onClick={recover}>Password recovery</button>
+              )}
+              <a
+                href="https://github.com/Sorin-R/terra-desk/blob/v0.3.0/docs/OPERATIONS.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Backup and health checks
+              </a>
+              {!connectionsPaused &&
+                confirm(
+                  'backup',
+                  'I checked recovery access and a verified backup with the operator.',
                 )}
-              </strong>
-            )}
-            <p>
-              This checklist records your own checks. It never starts live delivery or promotes
-              trial data.
-            </p>
-          </>
-        )}
-        {feedback && <p role="status">{feedback}</p>}
-      </div>
-      <footer className="gs-buttons">
-        <button disabled={step === 0} onClick={() => move(step - 1)}>
-          <ArrowLeft size={16} /> Back
-        </button>
-        {step + 1 < steps.length ? (
-          <button className="gs-next" onClick={() => move(step + 1)}>
-            Next <ArrowRight size={16} />
+            </>
+          )}
+          {step === 5 && (
+            <>
+              <div className="gs-summary">
+                {card.logo && <DeskLogo pixels={card.logo} />}
+                <div>
+                  <strong>{value.name}</strong>
+                  {card.email && <div>{card.email}</div>}
+                  {card.phone && <div>{card.phone}</div>}
+                  {!connectionsPaused && (
+                    <small>
+                      {readiness.channels} configured ·{' '}
+                      {readiness.form
+                        ? 'Form connected'
+                        : checked.includes('skipForms')
+                          ? 'Form skipped'
+                          : 'Form pending'}{' '}
+                      · {value.days ? value.days + ' day reminder' : 'No default reminder'}
+                    </small>
+                  )}
+                </div>
+              </div>
+              {done ? (
+                <div className="gs-result">
+                  <CheckCircle2 size={20} />
+                  {trial ? 'Practice complete' : 'Setup complete'}
+                </div>
+              ) : (
+                <>
+                  <p>
+                    {preparing
+                      ? 'Delivery checks are paused.'
+                      : trial
+                        ? 'Find Alex Morgan’s pottery enquiry in Unified Inbox. Confirm the date is still visible in Sales.'
+                        : 'Send one enquiry from an address or account you control. Use a unique reference. Check the sender and recipient before approving a reply, then verify delivery at the other end.'}
+                  </p>
+                  {inbox && !preparing && <a href="#hostinger">Open Unified Inbox</a>}
+                  {!preparing &&
+                    (trial ? (
+                      <label className="gs-confirm">
+                        <input
+                          type="checkbox"
+                          checked={sample}
+                          onChange={(e) => {
+                            found(e.target.checked)
+                            remember(value, e.target.checked)
+                          }}
+                        />
+                        I found the sample enquiry.
+                      </label>
+                    ) : (
+                      confirm('delivery', 'I verified an enquiry and its authorised test delivery.')
+                    ))}
+                  <button disabled={health === 'busy'} onClick={() => void check()}>
+                    Check server health
+                  </button>
+                  <p role="status">
+                    {health === 'ok'
+                      ? 'API and database responded.'
+                      : health === 'error'
+                        ? 'Health check unavailable. Try again or contact the operator.'
+                        : health === 'busy'
+                          ? 'Checking…'
+                          : 'Checks the API and database without sending a message.'}
+                  </p>
+                  {!preparing &&
+                    (complete ? (
+                      <strong className="gs-result">
+                        <CheckCircle2 size={17} />
+                        {trial ? 'Practice complete' : 'Owner checklist complete'}
+                      </strong>
+                    ) : (
+                      <div className="gs-inline">
+                        {missing.map((i) => (
+                          <button key={i} onClick={() => void save(i)}>
+                            Review {steps[i]}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                </>
+              )}
+              <p>
+                {done
+                  ? 'You can revisit these steps at any time through Settings.'
+                  : 'Delivery and recovery are your own confirmations. Desk never sends a test message or activates a live server from this screen.'}
+              </p>
+            </>
+          )}
+          {storageWarning && (
+            <p role="alert">Browser storage is unavailable. Keep this page open.</p>
+          )}
+          {feedback && <p role={needsValidation ? 'alert' : 'status'}>{feedback}</p>}
+        </div>
+        <footer className="gs-buttons">
+          <button disabled={blocked || step === 0} onClick={() => void save(step - 1)}>
+            <ArrowLeft size={16} /> Back
           </button>
-        ) : (
-          <a href="#settings">Return to Settings</a>
-        )}
-      </footer>
+          {!connectionsPaused && !done && (
+            <button disabled={blocked} onClick={() => void save()}>
+              {busy ? 'Saving…' : 'Save progress'}
+            </button>
+          )}
+          {step + 1 < steps.length ? (
+            <button disabled={blocked} className="gs-next" onClick={() => void save(step + 1)}>
+              Next <ArrowRight size={16} />
+            </button>
+          ) : done || preparing ? (
+            <a href="#settings">Return to Settings</a>
+          ) : (
+            <button
+              className="gs-next"
+              disabled={!complete || blocked}
+              onClick={() => void save(step, true)}
+            >
+              <Check size={16} /> {trial ? 'Finish practice' : 'Finish setup'}
+            </button>
+          )}
+        </footer>
+      </fieldset>
+      {conflict && (
+        <button className="gs-next" onClick={refresh}>
+          Reload saved version
+        </button>
+      )}
+      {!connectionsPaused && !done && (
+        <small className="gs-note">
+          Next and Back save your progress. Save before leaving this guide.
+        </small>
+      )}
     </section>
   )
 }

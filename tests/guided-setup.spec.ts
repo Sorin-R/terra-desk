@@ -2,10 +2,32 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function preview(page: Page, mode: 'trial' | 'live' | 'prepare', healthy = true) {
   const writes: string[] = []
+  let saved = {
+    name: 'Workshop',
+    days: 3,
+    card: { email: '', phone: '', logo: '' },
+    step: 0,
+    revision: 0,
+    settingsRevision: 0,
+    checked: [],
+    finished: false,
+  }
+  const readiness = { channels: 1, mailbox: true, form: false }
   await page.route('**/v1/**', (route) => {
     if (route.request().method() !== 'GET') writes.push(route.request().url())
     const headers: Record<string, string> =
       mode === 'trial' ? { 'x-desk-trial': '1' } : { 'x-desk-stage': mode }
+    if (new URL(route.request().url()).pathname === '/v1/agent/setup') {
+      if (mode !== 'live') return route.fulfill({ status: 403, json: { error: 'paused' } })
+      if (route.request().method() === 'POST') {
+        saved = { ...route.request().postDataJSON(), revision: saved.revision + 1 }
+        return route.fulfill({
+          headers,
+          json: { revision: saved.revision, settingsRevision: saved.settingsRevision, readiness },
+        })
+      }
+      return route.fulfill({ headers, json: { ...saved, readiness } })
+    }
     const replies: Record<string, unknown> = {
       '/v1/cases': {
         shadow: true,
@@ -85,7 +107,7 @@ test('live setup offers the correct account and forms controls and reports unava
   await guide.getByText('Check server health').click()
   await expect(guide.getByText(/Health check unavailable/)).toBeVisible()
   await expect(guide.getByText('Owner checklist complete')).toHaveCount(0)
-  expect(writes).toEqual([])
+  expect(writes.every((u) => u.endsWith('/v1/agent/setup'))).toBe(true)
 })
 
 test('preparation mode blocks account changes and live form controls', async ({ page }) => {
@@ -119,4 +141,85 @@ test('signing out clears only the setup data for this tab', async ({ page }) => 
   ])
   expect(await count()).toBe(0)
   expect(await page.evaluate(() => sessionStorage.getItem('keep'))).toBe('test')
+})
+
+test('owner saves a logo, completes all checks and resumes without sending', async ({ page }) => {
+  const writes = await preview(page, 'live')
+  const guide = page.getByRole('region', { name: 'Guided setup' })
+  const next = () => guide.getByRole('button', { name: 'Next' }).click()
+  await guide.getByLabel('Contact email').fill('owner@example.test')
+  await guide
+    .getByLabel(/Logo \(/)
+    .setInputFiles({
+      name: 'mark.png',
+      mimeType: 'image/png',
+      buffer: await page.screenshot({clip:{x:0,y:0,width:80,height:80}}),
+    })
+  await expect(guide.getByRole('img', { name: 'Business logo' })).toBeVisible()
+  await next()
+  await guide.getByLabel(/I checked my chosen/).check()
+  await next()
+  await expect(guide.getByLabel('I tested my connected form.')).toBeDisabled()
+  await guide.getByLabel('I do not need a website form.').check()
+  await next()
+  await guide.getByLabel(/Default reminder/).fill('4')
+  await guide.getByLabel(/I reviewed/).check()
+  await next()
+  await guide.getByLabel(/I checked recovery/).check()
+  await next()
+  const finish = guide.getByRole('button', { name: 'Finish setup' })
+  await expect(finish).toBeDisabled()
+  await guide.getByLabel(/I verified an enquiry/).check()
+  await guide.getByRole('button', { name: 'Check server health' }).click()
+  await finish.click()
+  await expect(guide.getByText('Setup complete')).toBeVisible()
+  await page.reload()
+  await expect(guide.getByText('Setup complete')).toBeVisible()
+  await expect(guide.getByText('owner@example.test')).toBeVisible()
+  expect(writes.length).toBe(6)
+  expect(writes.every((v) => v.endsWith('/v1/agent/setup'))).toBe(true)
+})
+test('stale updates require an explicit reload and failed writes retain edits', async ({
+  page,
+}) => {
+  await preview(page, 'live')
+  const guide = page.getByRole('region', { name: 'Guided setup' })
+  const input = guide.getByLabel('Contact email')
+  let conflicts = false
+  await page.route('**/v1/agent/setup', (route) =>
+    route.request().method() === 'GET'
+      ? route.fallback()
+      : conflicts
+        ? route.fulfill({ status: 409, json: { error: 'Setup changed in another tab.' } })
+        : route.abort(),
+  )
+  await input.fill('studio@example.test')
+  await guide.getByText('Save profile').click()
+  await expect(guide.getByRole('alert')).toContainText('Save not confirmed')
+  await expect(input).toHaveValue('studio@example.test')
+  conflicts = true
+  await guide.getByText('Save profile').click()
+  await expect(guide.getByRole('alert')).toContainText('another tab')
+  await expect(guide.getByRole('button',{name:'Next'})).toBeDisabled()
+  await guide.getByText('Reload saved version').click()
+  await expect(input).toHaveValue('')
+})
+test('a damaged logo and a blocked storage area leave practice usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw Error('disabled')
+      },
+    })
+  })
+  await preview(page, 'trial')
+  const guide = page.getByRole('region', { name: 'Guided setup' })
+  await guide
+    .getByLabel(/Logo \(/)
+    .setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('not a PNG') })
+  await expect(guide.getByRole('alert')).toContainText('readable')
+  await guide.getByLabel('Business phone').fill('020 7946 0101')
+  await guide.getByRole('button', { name: 'Next' }).click()
+  await expect(guide.getByText(/Browser storage is unavailable/)).toBeVisible()
+  await expect(guide.getByRole('heading', { name: 'Channels' })).toBeVisible()
 })

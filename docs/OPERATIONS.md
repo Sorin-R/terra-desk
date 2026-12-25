@@ -27,7 +27,7 @@ systemctl list-timers 'terra-desk-*'
 
 ## What gets checked
 
-The backup runs at 02:30 UTC. The job dumps PostgreSQL and its roles and archives the key volumes and private Desk configuration. It encrypts the archive with GnuPG and restores it into an isolated temporary database with no published ports. It checks record counts, role logins, owner and authenticator data, encrypted enquiries and settings, and verifies the configuration archive. No delivery workers run in the restore. The latest pointer only advances after successful verification. After a successful run, verified directories older than 14 days are removed. Failed runs can leave unverified encrypted files for investigation.
+The backup runs at 02:30 UTC. The job dumps PostgreSQL and its roles and archives the key volumes and private Desk configuration. It encrypts the archive with GnuPG and restores it into an isolated temporary database with no published ports. It checks record counts, role logins, owner and authenticator data, encrypted enquiries, settings and any guided setup profiles, and verifies the configuration archive. No delivery workers run in the restore. The latest pointer only advances after successful verification. After a successful run, verified directories older than 14 days are removed. Failed runs can leave unverified encrypted files for investigation.
 
 Copy the verified directory named in `/var/backups/terra-desk/latest` to separate storage and check its `verified.sha256` there. Keep the exact source revision and your host or proxy settings separately. This automated rehearsal does not cover loss of an entire server or external providers.
 

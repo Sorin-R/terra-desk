@@ -224,6 +224,7 @@ try {
       'session/recovery-code',
       'password-reset',
       'agent/accounts',
+      'agent/setup',
       'agent/test',
       'connections/openai/check',
       'mail/abf8ae0f-9f9e-41be-8835-02e8d17d4a15/send',

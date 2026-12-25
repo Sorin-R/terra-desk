@@ -47,7 +47,7 @@ export function AccountFilter({ value, change }: SelectProps) {
     </div>
   )
 }
-export function Accounts({ report = false }: { report?: boolean }) {
+export function Accounts({ report = false,section }: { report?: boolean;section?:'business'|'channels' }) {
   const { data, error } = useDirectory()
 
   const [edit, form] = useState('')
@@ -94,11 +94,11 @@ export function Accounts({ report = false }: { report?: boolean }) {
         <h2>{report ? 'Performance by account' : 'Business accounts'}</h2>
         {!report && !edit && !preparing && (
           <>
-            <button onClick={() => start('business')}>
+            {section!=='channels'&&<button onClick={() => start('business')}>
               <Plus />
               Add business
-            </button>
-            {!trial && (
+            </button>}
+            {!trial && section!=='business' && (
               <button className="ag-main" onClick={() => start('account')}>
                 <Plus />
                 Add account
@@ -292,7 +292,7 @@ export function Accounts({ report = false }: { report?: boolean }) {
         </form>
       ) : (
         <div className="account-list">
-          {!connectionsPaused &&
+          {!connectionsPaused && section!=='business' &&
             data.accounts
               .filter((a) => a.business === org)
               .map((a) => (

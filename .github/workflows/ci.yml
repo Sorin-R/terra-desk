@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [core, release]
+        suite: [core, release, agent, mail, inbox, meta, website]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -58,12 +58,22 @@ jobs:
         run: npm run verify
       - if: matrix.suite == 'release'
         run: bash .github/verify-release.sh
+      - if: matrix.suite == 'agent'
+        run: node scripts/verify-agent.mjs
+      - if: matrix.suite == 'mail'
+        run: node scripts/verify-sent.mjs
+      - if: matrix.suite == 'inbox'
+        run: node scripts/verify-sent.mjs --inbox
+      - if: matrix.suite == 'meta'
+        run: node scripts/verify-meta.mjs
+      - if: matrix.suite == 'website'
+        run: bash .github/verify-web.sh
   release-ready:
     runs-on: ubuntu-latest
     needs: [checks, integration]
     if: always()
     steps:
-      - name: Require both integration suites and all build checks
+      - name: Require all integration suites and all build checks
         run: test "${{ needs.checks.result }}" = success && test "${{ needs.integration.result }}" = success
   publish:
     if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'

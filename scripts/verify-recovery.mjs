@@ -31,6 +31,10 @@ try {
       if (!login.email || !login.salt || !login.digest) throw Error()
       if (!/^[A-Z2-7]{32}$/.test(open(data, secret, 'mfa'))) throw Error()
       owners++
+    } else if (id.startsWith('setup:')) {
+      const profile = JSON.parse(open(shadow, payload, 'hostinger:' + id))
+      if (!profile.card || typeof profile.card.logo !== 'string' || !Array.isArray(profile.checked) || !Number.isInteger(profile.step)) throw Error()
+      settings++
     } else if (id === 'agent-settings' || id.startsWith('agent-settings:')) {
       const config = JSON.parse(open(shadow, payload, 'hostinger:' + id))
       if (!Array.isArray(config.products) || !Array.isArray(config.skills)) throw Error()

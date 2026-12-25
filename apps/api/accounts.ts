@@ -1,3 +1,4 @@
+import { setupProgress } from '../../packages/contracts/setup.ts'
 import { businessOf, reserveBusinessName } from './business.ts'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -16,7 +17,7 @@ import { localTest } from '../../packages/workflows/pilot-reply.ts'
 function fail(message: string, statusCode = 422): never {
   throw Object.assign(Error(message), { review: true, statusCode })
 }
-function primaryIds() {
+export function primaryIds() {
   const m = readSettings('/connections/meta')
   return {
     email: mailbox,
@@ -97,7 +98,10 @@ export function accountRoutes(app: FastifyInstance) {
         a.revenue += deal ? (deal.value ?? 0) : (f?.value ?? 0)
       }
     }
-    return { businesses, accounts }
+    const {rows:[profile]} = await pool.query<{payload:Buffer}>('SELECT payload FROM desk_setup WHERE business=$1',[business])
+    if(!profile) return { businesses, accounts }
+    const saved = setupProgress.parse(open(profile.payload,'setup:'+business))
+    return { businesses, accounts, setup: { logo:saved.card.logo, finished:saved.finished } }
   })
   app.post(path + '/business', async (req) => {
     const { name } =

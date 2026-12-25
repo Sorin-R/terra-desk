@@ -26,6 +26,7 @@ export const accountInput = z.strictObject({
 })
 export type Credentials = z.infer<typeof accountInput>
 export type Directory = {
+  setup?: {logo:string; finished:boolean}
   businesses: { id: string; name: string; consent: boolean }[]
   accounts: {
     id: string

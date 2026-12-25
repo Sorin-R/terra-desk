@@ -50,6 +50,7 @@ import {
 import { date, urgency, contacts, outstanding } from './activity.ts'
 import './style.css'
 
+import { DeskLogo } from './desk-logo.tsx'
 import { useAppearance } from './appearance.tsx'
 import { client } from './startup.ts'
 import { RecoveryDialog } from './recovery.tsx'
@@ -383,16 +384,18 @@ function Workspace({ data }: { data: Today | undefined }) {
   const appearance = useAppearance(Boolean(data || directory.data?.businesses))
   if (!data || !appearance.ready) return null
   return (
-    <Dashboard data={data} businesses={directory.data?.businesses ?? []} appearance={appearance} />
+    <Dashboard data={data} setup={directory.data?.setup} businesses={directory.data?.businesses ?? []} appearance={appearance} />
   )
 }
 
 function Dashboard({
   data,
+  setup,
   businesses,
   appearance,
 }: {
   data: Today
+  setup: Directory['setup']
   businesses: Directory['businesses']
   appearance: ReturnType<typeof useAppearance>
 }) {
@@ -669,7 +672,7 @@ function Dashboard({
                   onClick={() => setPanel(panel === title ? '' : title)}
                 >
                   {title === 'Account' ? (
-                    primaryBusiness ? (
+                    setup?.logo ? <DeskLogo pixels={setup.logo} size={28}/> : primaryBusiness ? (
                       'TC'
                     ) : (
                       currentName.slice(0, 2).toUpperCase()
@@ -830,8 +833,8 @@ function Dashboard({
           {page === 'Overview' ? (
             <>
               <h1 className="sr">Today</h1>
-              {!preparing && (trial || !businesses.length || currentName === 'Example Studio') &&
-                <button className="ag-link" onClick={() => go('Guided setup')}>Start guided setup →</button>}
+              {!preparing && !setup?.finished && (trial || businesses.length > 0) &&
+                <button className="ag-link" onClick={() => go('Guided setup')}>{setup?'Resume guided setup':'Start guided setup'} →</button>}
               {data.shadow && (
                 <>
                   <SalesNotice />

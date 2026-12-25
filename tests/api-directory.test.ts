@@ -116,7 +116,10 @@ it('aggregates deal and feedback totals by account even with interleaved rows', 
         { account: 'unknown', payload: { stage: 'won', value: 1 } },
       ],
     })
+    .mockResolvedValueOnce({rows:[{payload:{card:{email:'private@example.test',phone:'',logo:''},finished:true,step:5,checked:[]}}]})
   const response = await app.inject({ method: 'GET', url: accounts })
+  expect(response.json().setup).toEqual({logo:'',finished:true})
+  expect(response.body).not.toContain('private@example.test')
   expect(response.statusCode).toBe(200)
   expect(response.json().accounts).toMatchObject([
     { id: 'one', qualified: 1, won: 1, revenue: 40 },

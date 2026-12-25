@@ -34,6 +34,7 @@ test('Private Terra Desk trial has sample data, a separate login and no live act
   for (const route of [
     'connections/openai/check',
     'agent/accounts',
+    'agent/setup',
     'mail/abf8ae0f-9f9e-41be-8835-02e8d17d4a15/send',
     'agent/test',
     'delivery-check/approve',
@@ -43,7 +44,7 @@ test('Private Terra Desk trial has sample data, a separate login and no live act
       data: { business: 'main' },
     })
     expect(response.status(), route).toBe(403)
-    expect((await response.json()).error).toContain('VPS trial')
+    if(route!=='agent/setup')expect((await response.json()).error).toContain('VPS trial')
   }
   expect(
     (await page.request.post('/v1/logout', { headers: { origin: baseURL!, 'x-desk': '1' } })).ok(),

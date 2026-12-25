@@ -12,6 +12,7 @@ Review messages from your website, email and social channels in one place. Keep 
 
 | Area | Features |
 | --- | --- |
+| [Guided setup](docs/GUIDED_SETUP.md) | Save a business profile, check connections and reminders, and verify recovery and a test enquiry. |
 | Unified Inbox | Filter by source, unread status or qualification. Review uncertain messages separately. |
 | Sales | Track opportunities, prepare replies and quotes, and schedule follow-ups. |
 | Business accounts | Group connected inboxes by business. One owner manages the installation. |
@@ -22,14 +23,14 @@ Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
-**Already installed?** See the [v0.2.1 release notes](docs/releases/v0.2.1.md) and [upgrade guide](docs/UPGRADE.md). HTTPS owners can set up [password recovery](docs/RECOVERY.md). Under **Settings → Software updates**, choose whether this browser should check GitHub for newer releases. Daily checks are off by default.
+**Already installed?** See the [v0.3.0 release notes](docs/releases/v0.3.0.md) and [upgrade guide](docs/UPGRADE.md). HTTPS owners can set up [password recovery](docs/RECOVERY.md). Under **Settings → Software updates**, choose whether this browser should check GitHub for newer releases. Daily checks are off by default.
 
 ## Try it locally
 
 Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Start in an empty working directory. Check that port `14320` is free and that `docker compose ls -a` shows no project called `terra-desk-local-trial`. Run each line in order and stop on any error. The two sample commands are for first setup only.
 
 ```sh
-git clone --branch v0.2.1 https://github.com/Sorin-R/terra-desk.git
+git clone --branch v0.3.0 https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
@@ -38,6 +39,8 @@ docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose
 ```
 
 Open [Terra Desk on this computer](http://127.0.0.1:14320/). Paste the single-use code from the last command into the sign-in screen within five minutes. To get a fresh code, repeat only the last command. Keep codes private. For a VPS, follow the [SSH and owner login instructions](docs/VPS.md).
+
+Choose **Settings → Guided setup** to [practise with the fictional enquiry](docs/GUIDED_SETUP.md). Use fictional details. The trial contact card stays in this tab and is cleared on sign-out.
 
 To stop the trial and keep its data, run
 

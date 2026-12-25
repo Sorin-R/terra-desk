@@ -12,7 +12,7 @@ Use Bash, Git, Docker Engine and a current Docker Compose plugin with support fo
 docker compose version
 docker compose ls -a
 ss -ltn 'sport = :14320'
-git clone --branch v0.2.1 https://github.com/Sorin-R/terra-desk.git
+git clone --branch v0.3.0 https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
 ```
 

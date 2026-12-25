@@ -122,6 +122,11 @@ backup_check() (
     UNION ALL SELECT 'agent-settings:' || id,encode(payload,'hex'),'' FROM businesses WHERE id <> 'main' AND payload IS NOT NULL
     UNION ALL SELECT id::text,encode(payload,'hex'),'' FROM shadow_enquiries" \
     </dev/null > "$work/records"
+  # Older archives have no setup table. Verify every profile when it exists.
+  if [[ "$("${psql[@]}" -c "SELECT to_regclass('public.desk_setup') IS NOT NULL" </dev/null)" == t ]]; then
+    "${psql[@]}" -c "SELECT 'setup:' || business,encode(payload,'hex'),'' FROM desk_setup" \
+      </dev/null >> "$work/records"
+  fi
   cp scripts/verify-recovery.mjs "$work/verify.mjs"
   tar -C "$work" -cf - verify.mjs records keys.tar | docker run --rm -i --network none \
     --read-only --log-driver none --tmpfs /check:rw,size=64m --entrypoint sh "$key_image" \

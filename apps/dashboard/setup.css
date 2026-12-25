@@ -134,3 +134,137 @@
     margin-left: 0;
   }
 }
+
+.gs-fields {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.gs-top {
+  font-size: 18px;
+}
+.gs-top span {
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  padding: 5px 10px;
+}
+.gs-progress {
+  height: 5px;
+  background: var(--edge);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.gs-progress span {
+  display: block;
+  height: 100%;
+  background: #468ed9;
+}
+.gs nav button span {
+  opacity: 0.8;
+}
+.gs-body h2:focus {
+  outline: none;
+}
+.gs-body p[role='alert'] {
+  font-weight: 650;
+  border-left: 3px solid #ef9254;
+  padding: 8px 12px;
+}
+.gs-inline,
+.gs-summary,
+.gs-upload,
+.gs-inline button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gs-summary,
+.gs-upload {
+  padding: 14px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  margin: 15px 0;
+}
+.gs-upload label,
+.gs-summary > div {
+  min-width: 0;
+  flex: 1 1 190px;
+}
+.gs-upload input[type='file'] {
+  font-size: 13px;
+  padding: 8px;
+}
+.gs-summary small,
+.gs-note {
+  display: block;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.gs-inline input[type='number'] {
+  max-width: 80px;
+}
+.gs-inline a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+.gs-inline button,
+.gs-confirm {
+  min-height: 40px;
+}
+.gs-body .gs-confirm {
+  align-items: center;
+  cursor: pointer;
+  margin: 10px 0;
+}
+.gs-body .gs-confirm input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #468ed9;
+}
+.gs-body .gs-result {
+  border: 1px solid #36a58d;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 14px 0;
+}
+.gs-body .accounts {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gs-body .accounts .org-tabs {
+  flex-wrap: wrap;
+}
+.gs .gs-next:disabled {
+  opacity: 0.6;
+}
+.gs-body input[type='file']::file-selector-button {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 0;
+  background: #c7e4ff;
+  color: #142843;
+  cursor: pointer;
+}
+@media (max-width: 490px) {
+  .gs-buttons button {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .gs-top span {
+    font-size: 12px;
+  }
+  .gs button {
+    white-space: normal;
+  }
+  .gs-body .accounts {
+    padding: 8px;
+  }
+  .gs .gs-next {
+    margin-left: auto;
+  }
+}

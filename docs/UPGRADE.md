@@ -1,6 +1,6 @@
-# Upgrade from Terra Desk v0.1.0 or v0.2.0 to v0.2.1
+# Upgrade Terra Desk from v0.2.1 to v0.3.0
 
-This release adds no database migration. Rebuilding the application will briefly interrupt access. Stop if your current installation differs from these examples. A custom installation needs its own configuration and rollback plan.
+Migration 0025 adds the `desk_setup` table for encrypted profiles and wizard progress. No setup is required to keep using the inbox. The tested starting point is v0.2.1. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.2.1/docs/UPGRADE.md) first. Rebuilding the application will briefly interrupt access. Stop if your current installation differs from these examples. A custom installation needs its own configuration and rollback plan.
 
 ## Before you begin
 
@@ -15,8 +15,8 @@ These examples use `terra-desk-local-trial`. If your original trial used `terra-
 From the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.2.1
-git switch --detach v0.2.1
+git fetch origin tag v0.3.0
+git switch --detach v0.3.0
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
@@ -29,6 +29,6 @@ Use the existing checkout, server account, domain configuration and project. For
 
 ## Live installations and rollback
 
-Keep live and trial projects separate. Review the [live checklist](VPS.md#5-plan-a-live-deployment), rebuild your own production image with your site-specific settings, test it in isolation and replace services only during a maintenance window. Keep incoming callbacks and outbound delivery under control so two workers cannot process the same messages.
+Keep live and trial projects separate. Review the [live checklist](VPS.md#5-plan-a-live-deployment), rebuild your own production image with your site-specific settings, test it in isolation and replace services only during a maintenance window. Run the migration from the rebuilt image using your original live Compose configuration before switching the API. Confirm [Guided setup](GUIDED_SETUP.md) loads for the intended business and repeat the recovery rehearsal after upgrading. Keep incoming callbacks and outbound delivery under control so two workers cannot process the same messages.
 
 If a trial upgrade fails, switch the checkout back to the recorded previous commit and repeat the build with the same project and volumes. Verify the dashboard before reopening access. If data or keys have changed unexpectedly, keep services offline and recover the matching database and keys from your verified snapshot into a separate environment. Revoke restored sessions and replace recovery credentials before allowing sign-in. Never restore over the only surviving copy.
