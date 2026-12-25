@@ -29,10 +29,25 @@ source scripts/live-ops.sh
   curl() { echo '{"ok":true}'; }
   desk_monitor "$root"
   grep -qx OK "$root/status"
+  report_file="$DESK_PRIVATE/health/status.json"
+  grep -q '"copyAt":null' "$report_file"
+  grep -Fq '"failed":[]' "$report_file"
+  if printf 'bad\n' | desk_confirm_copy "$root"; then exit 1; fi
+  if printf '%064d\n' 0 | desk_confirm_copy "$root"; then exit 1; fi
+  cut -d' ' -f1 "$root/$name/verified.sha256" | desk_confirm_copy "$root"
+  desk_monitor "$root"
+  grep -Eq '"copyAt":[0-9]+' "$report_file"
+  if grep -Eq 'sha256|desk-[0-9]|terra-desk.tar|[a-f0-9]{64}' "$report_file"; then exit 1; fi
+  echo 'earlier-archive' > "$root/copy-confirmed"
+  desk_monitor "$root"
+  grep -q '"copyAt":null' "$report_file"
+  echo 'PASS backup receipt, previous copy detection and redacted dashboard snapshot'
   printf 'changed' >> "$root/$name/terra-desk.tar.gpg"
   docker() { echo unhealthy; }
   curl() { return 1; }
   if desk_monitor "$root"; then exit 1; fi
   grep -qx 'FAIL db api hostinger sent-sync pilot-reply meta archive https' "$root/status"
+  grep -q '"backupAt":null' "$report_file"
+  grep -q '"archive"' "$report_file"
   echo 'PASS scheduled restore, rotation, stale backup, damaged archive and outage detection'
 )

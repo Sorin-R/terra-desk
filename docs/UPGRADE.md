@@ -1,6 +1,6 @@
-# Upgrade Terra Desk from v0.3.0 to v0.3.1
+# Upgrade Terra Desk from v0.3.1 to v0.4.0
 
-This release has no database schema changes. The tested starting point is v0.3.0. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.3.0/docs/UPGRADE.md) first. Rebuilding briefly interrupts access. Keep a rollback plan for your own installation.
+This release has no database schema changes. The tested starting point is v0.3.1. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.3.1/docs/UPGRADE.md) first. Rebuilding briefly interrupts access. Keep a rollback plan for your own installation.
 
 ## Before you begin
 
@@ -15,8 +15,8 @@ These examples use `terra-desk-local-trial`. If your original trial used `terra-
 From the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.3.1
-git switch --detach v0.3.1
+git fetch origin tag v0.4.0
+git switch --detach v0.4.0
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
@@ -28,6 +28,8 @@ Open [the local dashboard](http://127.0.0.1:14320/), enter the single-use code a
 Use the existing checkout, server account, domain configuration and project. For an unmodified trial use the same two Git commands, then run `bash scripts/vps.sh install` and `bash scripts/vps.sh status`. The installer checks for the fixed sample record. Check that your original owner login, authenticator and inbox still work. For an HTTPS owner, set up a [recovery code](RECOVERY.md) in advance and repeat the backup rehearsal.
 
 ## Live installations and rollback
+
+Update the monitoring scripts and live Compose overlay together. Recreate the API to mount the read-only status directory. Run the monitor and check [System Health](SYSTEM_HEALTH.md). Off-server confirmation is optional and needs a receipt from the destination computer.
 
 Keep live and trial projects separate. Review the [live checklist](VPS.md#5-plan-a-live-deployment), rebuild your own production image with your site-specific settings, test it in isolation and replace services only during a maintenance window. Run the migration from the rebuilt image using your original live Compose configuration before switching the API. Confirm [Guided setup](GUIDED_SETUP.md) loads for the intended business and repeat the recovery rehearsal after upgrading. Keep incoming callbacks and outbound delivery under control so two workers cannot process the same messages.
 

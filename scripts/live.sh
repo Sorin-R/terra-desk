@@ -20,6 +20,9 @@ case "${1:-status}" in
   scheduled-backup)
     source scripts/live-ops.sh
     desk_scheduled_backup /var/backups/terra-desk /etc/terra-desk-ops/passphrase ;;
+  confirm-copy)
+    source scripts/live-ops.sh
+    desk_confirm_copy /var/backups/terra-desk ;;
   monitor)
     source scripts/live-ops.sh
     desk_monitor /var/backups/terra-desk ;;

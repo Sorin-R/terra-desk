@@ -1,0 +1,121 @@
+.health-page {
+  width: min(100%, 1024px);
+  margin: 0 auto 24px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.health-bar,
+.health-bar h2,
+.health-bar button,
+.health-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.health-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.health-bar h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.health-bar h2 svg {
+  color: var(--blue);
+}
+.health-time,
+.health-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0 18px;
+}
+.health-notice {
+  padding: 12px 16px;
+  background: var(--wash);
+  border-left: 3px solid var(--blue);
+  margin: 14px 0;
+}
+.health-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.health-group.card {
+  padding: clamp(14px, 2vw, 22px);
+  margin: 0;
+  min-width: 0;
+}
+.health-group h3 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.health-group dl {
+  display: block;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.health-group dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.health-group dl > div:last-child {
+  padding-bottom: 0;
+}
+.health-group dd {
+  display: contents;
+}
+.health-group dt {
+  font-weight: 600;
+  font-size: 14px;
+  color: inherit;
+}
+.health-group p {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: var(--muted);
+}
+.health-badge {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 20px;
+  padding: 4px 10px;
+  gap: 5px;
+}
+.health-ok {
+  color: #064733;
+  background: #b8f5db;
+}
+.health-warning {
+  color: #6a3200;
+  background: #ffe0ac;
+}
+.health-unknown {
+  color: #2d4361;
+  background: #dce7f6;
+}
+.health-group:last-child {
+  grid-column: 1/-1;
+}
+@media (min-width: 961px) {
+  .health-group:last-child dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+@media (max-width: 960px) {
+  .health-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 365px) {
+  .health-group dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

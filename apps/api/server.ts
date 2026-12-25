@@ -3,6 +3,7 @@ import { browserEnabled, browserHost, credentials, lockOwner, verifyOwner } from
 import { live, preparing, requireOwner, trial, vps } from './deployment.ts'
 import { businessOf, guardBusiness } from './business.ts'
 import { formRoutes } from './forms.ts'
+import { healthRoutes } from './health.ts'
 import { setupRoutes } from './setup.ts'
 import { accountRoutes } from './accounts.ts'
 import { salesRoutes } from './sales.ts'
@@ -171,6 +172,7 @@ agentRoutes(app)
 salesRoutes(app)
 accountRoutes(app)
 setupRoutes(app)
+healthRoutes(app)
 formRoutes(app)
 deliveryRoutes(app)
 connectionRoutes(app, fingerprint)

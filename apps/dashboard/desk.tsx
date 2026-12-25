@@ -57,6 +57,7 @@ import { RecoveryDialog } from './recovery.tsx'
 import { displayPreference } from './theme.ts'
 
 // Keep login and the sample dashboard independent of the inbox and sales tools.
+const SystemHealth = React.lazy(() => import('./health.tsx'))
 const GuidedSetup = React.lazy(() => import('./setup.tsx'))
 const Accounts = React.lazy(async () => ({ default: (await import('./accounts.tsx')).Accounts }))
 const SalesPage = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesPage }))
@@ -368,6 +369,7 @@ const stages = ['On track', 'Due soon', 'Overdue']
 const pageLinks = new Map([
   ['Settings', '#settings'],
   ['Guided setup', '#setup'],
+  ['System Health', '#health'],
   ['Hostinger', '#hostinger'],
   ['Reports', '#reports'],
   ['Skills', '#skills'],
@@ -1026,12 +1028,14 @@ function Dashboard({
               <Health data={data} />
             </div>
           )}
+          {page === 'System Health' && <SystemHealth business={currentName} updates={updates} />}
           {page === 'Guided setup' && (
             <GuidedSetup business={currentName} recover={() => setRecoveryOpen(true)} inbox={Boolean(data.shadow)} />
           )}
           {page === 'Settings' && (
             <>
               <button className="ag-link" onClick={() => go('Guided setup')}>Guided setup →</button>
+              <button className="ag-link" onClick={() => go('System Health')}>System Health →</button>
               <button className="ag-link" onClick={editAppearance} aria-haspopup="dialog">
                 <Palette /> Appearance
               </button>

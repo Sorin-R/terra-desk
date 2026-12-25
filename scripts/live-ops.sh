@@ -50,6 +50,48 @@ desk_scheduled_backup() (
   desk_rotate "$root"
   echo 'Encrypted backup and isolated recovery checks passed.'
 )
+# Run on the server only after the operator has verified the downloaded bytes.
+# A receipt belongs to a single backup. No filenames or hashes reach the API.
+desk_confirm_copy() (
+  set -euo pipefail
+  set +x
+  umask 077
+  local root=$1 name digest next
+  IFS= read -r digest || exit 1
+  [[ "$digest" =~ ^[a-f0-9]{64}$ ]] || exit 1
+  name=$(desk_latest "$root") || exit 1
+  [[ "$(<"$root/$name/verified.sha256")" == "$digest  terra-desk.tar.gpg" ]] || exit 1
+  (cd "$root/$name" && sha256sum --check --status verified.sha256) || exit 1
+  next=$(mktemp "$root/.copy.XXXXXXXX") || exit 1
+  printf '%s\n' "$name" > "$next" && mv -fT -- "$next" "$root/copy-confirmed"
+)
+desk_health_snapshot() (
+  set -euo pipefail
+  local root=$1 free=$2 report=$3 dir="${DESK_PRIVATE:?}/health"
+  local name next fault sep='' backup=null copied=null stamp
+  [[ "$free" =~ ^[0-9]+$ ]] || free=0
+  if [[ " $report " != *' archive '* ]] && name=$(desk_latest "$root"); then
+    backup=$(stat -c %Y "$root/$name/verified.sha256") || exit 1
+    if [[ -f "$root/copy-confirmed" && ! -L "$root/copy-confirmed" && "$(<"$root/copy-confirmed")" == "$name" ]]; then
+      stamp=$(stat -c %Y "$root/copy-confirmed") || exit 1
+      if (( stamp >= backup )); then copied=$stamp; fi
+    fi
+  fi
+  [[ ! -L "$dir" ]] || exit 1
+  mkdir -p "$dir" && chmod 755 "$dir" || exit 1
+  next=$(mktemp "$dir/.status.XXXXXXXX") || exit 1
+  {
+    printf '{"checkedAt":%d,"freeKiB":%d,"backupAt":%s,"copyAt":%s,"failed":[' "$(date +%s)" "$free" "$backup" "$copied"
+    for fault in $report; do
+      case "$fault" in
+        db|api|hostinger|sent-sync|pilot-reply|meta|disk|archive|https) printf '%s"%s"' "$sep" "$fault"; sep=, ;;
+        *) exit 1 ;;
+      esac
+    done
+    printf ']}\n'
+  } > "$next" || exit 1
+  chmod 644 "$next" && mv -fT -- "$next" "$dir/status.json"
+)
 desk_monitor() (
   set -euo pipefail
   umask 077
@@ -70,6 +112,7 @@ desk_monitor() (
     echo OK > "$next"
   fi
   mv -fT -- "$next" "$root/status"
+  desk_health_snapshot "$root" "$free" "$report" || exit 1
   cat "$root/status"
   [[ -z "$report" ]]
 )

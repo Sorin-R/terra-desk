@@ -20,6 +20,8 @@ test('encrypted business setup survives reload and competing saves and cannot ch
     path = '/v1/agent/setup'
   const headers = { 'x-desk': '1', origin: baseURL! }
   expect((await api.get(path)).status()).toBe(401)
+  const health = '/v1/agent/health'
+  expect((await api.get(health)).status()).toBe(401)
   const code = dc('exec', '-T', 'api', 'node', '--import', 'tsx', 'apps/api/issue.ts')
   expect((await api.post('/v1/login', { headers, data: { code } })).ok()).toBe(true)
   const load = async (b = 'main'): Promise<Setup> => {
@@ -28,6 +30,11 @@ test('encrypted business setup survives reload and competing saves and cannot ch
     expect(r.headers()['cache-control']).toContain('no-store')
     return r.json()
   }
+  const healthResult = await api.get(health)
+  expect(healthResult.status()).toBe(200)
+  expect(healthResult.headers()['cache-control']).toContain('no-store')
+  expect((await healthResult.json()).monitor).toBeNull()
+  expect((await api.get(health,{headers:{'x-desk-business':'missing'}})).status()).toBe(404)
   const initial = await load()
   const { readiness: _, ...prior } = initial
   const payload: SetupInput = {

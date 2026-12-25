@@ -30,12 +30,12 @@ bash scripts/vps.sh install
 bash scripts/vps.sh check-install
 bash scripts/vps.sh status
 DESK_PORT=14320 TEST_DESK_TRIAL=yes npx --no-install playwright test tests/vps-trial.spec.ts
-DESK_PORT=14320 npx --no-install playwright test tests/guided-setup.spec.ts
+DESK_PORT=14320 npx --no-install playwright test tests/guided-setup.spec.ts tests/system-health.spec.ts
 bash scripts/vps.sh stop
 echo 'PASS fresh installation and private trial sign-in'
 
 # Start from the previous stable release. The same project and volumes are reused.
-git archive 52c587f56c0a3fb1c19aca4e5c0456a3e8c4b142 | tar -x -C "$work/old"
+git archive 87851bb477600e1e536f777846ae82687ee7852f | tar -x -C "$work/old"
 (
   cd "$work/old"
   dc up -d --build --wait api
@@ -64,7 +64,7 @@ openssl rand -hex 32 | backup_check --passphrase-stdin
 dc up -d --build --wait api
 [[ "$(snapshot)" = "$before" ]]
 [[ "$(dc exec -T api node --import tsx apps/api/owner.ts status)" == browser ]]
-echo 'PASS upgrade from v0.3.0 with original encrypted enquiry, owner and authenticator'
+echo 'PASS upgrade from v0.3.1 with original encrypted enquiry, owner and authenticator'
 dc exec -T api node --import tsx --input-type=module <<'PROFILE'
 import { pool } from './packages/database/runtime.ts'
 import { seal } from './packages/database/shadow.ts'

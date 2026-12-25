@@ -10,6 +10,8 @@ test('Private Terra Desk trial has sample data, a separate login and no live act
     'Dedicated trial only',
   )
   const path = '/v1/cases'
+  const health = '/v1/agent/health'
+  expect((await page.request.get(health)).status()).toBe(401)
   const denied = await page.request.get(path)
   expect(denied.status()).toBe(401)
   expect(denied.headers()['x-desk-trial']).toBe('1')
@@ -27,6 +29,11 @@ test('Private Terra Desk trial has sample data, a separate login and no live act
   await page.locator('.ledger button').click()
   await expect(page.locator('.body')).toContainText('six weeks')
   await expect(page.getByRole('button', { name: 'Preview reply' })).toHaveCount(0)
+  const report = await page.request.get(health)
+  expect(report.status()).toBe(200)
+  expect(await report.json()).toMatchObject({ mode:'trial', email:'paused', whatsapp:'paused', monitor:null })
+  await page.goto('/#health')
+  await expect(page.getByRole('region',{name:'System Health'}).getByText('Paused',{exact:true})).toHaveCount(2)
   await page.goto('/#sales')
   await expect(page.getByText('Alex Morgan').first()).toBeVisible()
   await page.goto('/#settings')
