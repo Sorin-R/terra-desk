@@ -5,7 +5,7 @@ This release adds no database migration. Rebuilding the application will briefly
 ## Before you begin
 
 1. Use the same machine and operating-system account. Open the existing checkout. Run `git status --short`, `git rev-parse HEAD` and `docker compose ls -a`. Record the old commit and the exact project name. Keep local changes and private settings safe. If you have customised the code, review and merge the changes in a private copy.
-2. Back up the database, roles, all key volumes and any separate configuration, including your connection directory. Keep a verified encrypted copy off the machine and the passphrase separately. For a VPS with an HTTPS trial owner, follow the [backup rehearsal](VPS.md#3-set-up-the-owner-and-a-recovery-copy). For local Docker, take a consistent snapshot of the stopped trial volumes with your Docker host's backup tools. Do not delete volumes, use `down -v` or start another project to upgrade.
+2. Back up the database, roles, all key volumes and any separate configuration, including your connection directory. Keep a verified encrypted copy off the machine and the passphrase separately. For a VPS with an HTTPS trial owner, follow the [backup rehearsal](VPS.md#rehearse-recovery-after-publishing). For local Docker, take a consistent snapshot of the stopped trial volumes with your Docker host's backup tools. Do not delete volumes, use `down -v` or start another project to upgrade.
 3. Check you can restore the previous version privately. Keep the old image or build it from the recorded commit. Allow any in-progress deliveries to finish before switching.
 
 ## Local trial

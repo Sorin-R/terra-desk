@@ -58,6 +58,9 @@ backup_check() (
   dir=$(mktemp -d "$HOME/terra-desk-backup-$(date -u +%Y%m%d-%H%M%S)-XXXXXXXX")
   archive="$dir/terra-desk.tar.gpg"
   phase='encryption'
+  # With --no-options, GnuPG may not initialise its home on first use.
+  local keyring="${GNUPGHOME:-$HOME/.gnupg}"
+  if [[ ! -d "$keyring" ]]; then mkdir -p -m 700 -- "$keyring"; fi
   local gpg_args=(--no-options --batch --no-symkey-cache --pinentry-mode loopback --passphrase-fd 0)
   printf '%s\n' "$pass" | gpg "${gpg_args[@]}" --symmetric --cipher-algo AES256 \
     --output "$archive" "$work/archive.tar"
