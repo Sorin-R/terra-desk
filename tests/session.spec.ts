@@ -1,3 +1,4 @@
+import { waitForBudget } from './request-budget.ts'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
@@ -14,7 +15,7 @@ test('Remember this browser, revoke on sign-out and respect short sessions', asy
       process.env.MAILPIT_PORT !== '18310',
     'Dedicated disposable project only',
   )
-  test.setTimeout(90000)
+  test.setTimeout(150000)
   const compose = (...args: string[]) =>
     execFileSync('docker', ['compose', ...args], { encoding: 'utf8' }).trim()
   const sql = (q: string) =>
@@ -35,6 +36,7 @@ test('Remember this browser, revoke on sign-out and respect short sessions', asy
   expect(cookie.sameSite).toBe('Strict')
   expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(30 * day - 60)
   expect(cookie.expires - Date.now() / 1000).toBeLessThanOrEqual(30 * day + 5)
+  await waitForBudget(page, 125)
   const restored = await browser.newContext({ storageState })
   try {
     const tab = await restored.newPage()

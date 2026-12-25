@@ -45,7 +45,16 @@ function practice(business: string): State {
     const parsed = setupInput.safeParse(data?.draft)
     if (parsed.success)
       return {
-        source: { ...initial, ...parsed.data, name: business, finished: false },
+        source: {
+          ...initial,
+          ...parsed.data,
+          name: business,
+          finished:
+            parsed.data.finished &&
+            parsed.data.step === 5 &&
+            parsed.data.checked.includes('sales') &&
+            data.sample === true,
+        },
         sample: data.sample === true,
       }
   } catch {
@@ -186,7 +195,7 @@ function Wizard({
     )
     if (on) next.push(id)
     change({ checked: next })
-    if (trial) remember({ ...value, checked: next })
+    if (trial) remember({ ...value, checked: next, finished: false })
   }
   function confirm(id: CheckId, label: string, disabled = false) {
     return (
@@ -208,7 +217,8 @@ function Wizard({
   }
   async function save(next = step, final = false) {
     if (saving.current || imageBusy || conflict) return
-    if (preparing) {
+    // Looking back over a completed checklist must not reopen or rewrite it.
+    if (preparing || (done && !dirty && next !== step)) {
       go(next)
       return
     }
@@ -478,7 +488,7 @@ function Wizard({
                         image.current++
                         decoding(false)
                         change({ card: emptyCard })
-                        if (trial) remember({ ...value, card: emptyCard })
+                        if (trial) remember({ ...value, card: emptyCard, finished: false })
                       }}
                     >
                       Clear card
