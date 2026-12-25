@@ -19,7 +19,8 @@ const compose = (...args) =>
     env,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
-    timeout: 360000,
+    // A first run downloads dependencies and builds the image before waiting for health.
+    timeout: args[0] === 'up' ? 900000 : 360000,
   }).trim()
 const sql = (query) =>
   compose(

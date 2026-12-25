@@ -1,5 +1,20 @@
 import { simpleParser } from 'mailparser'
 import type { Enquiry } from '../../packages/contracts/index.ts'
+// Refuse a partial fetch before a caller can commit the cursor past it. Oversize
+// messages are deliberately fetched only as a prefix and handled as manual review.
+export function fetchedSource(
+  mail: { source?: Buffer | undefined; size?: number | undefined },
+  limit = Infinity,
+) {
+  if (mail.size === 0 && !mail.source) return Buffer.alloc(0)
+  if (
+    !mail.source ||
+    (mail.size !== undefined && mail.size <= limit && mail.source.length < mail.size)
+  )
+    throw Error('incomplete_fetch')
+  return mail.source
+}
+
 export async function parseMail(
   raw: Buffer,
   includeReplyTo = false,

@@ -43,7 +43,8 @@ async function publication(req: FastifyRequest, id: string) {
     const token = req.headers.authorization?.match(/^Bearer (tf_[0-9a-f]{64})$/)?.[1]
     if (
       !token ||
-      !f.key_hash ||
+      typeof f.key_hash !== 'string' ||
+      Buffer.byteLength(f.key_hash) !== 64 ||
       !timingSafeEqual(
         Buffer.from(f.key_hash),
         Buffer.from(fingerprint('forms:' + id + ':' + token)),
@@ -277,14 +278,17 @@ export function formRoutes(app: FastifyInstance) {
     async (req, res) => {
       res.header('Cache-Control', 'no-store')
       const f = await publication(req, uuid(req))
-      const { version, website_check, ...input } =
-        z
-          .object({
-            version: z.number().optional(),
-            website_check: z.literal('').optional(),
-          })
-          .passthrough()
-          .safeParse(req.body).data ?? fail('Check your answers.')
+      const {
+        version,
+        website_check: _websiteCheck,
+        ...input
+      } = z
+        .object({
+          version: z.number().optional(),
+          website_check: z.literal('').optional(),
+        })
+        .passthrough()
+        .safeParse(req.body).data ?? fail('Check your answers.')
       const external =
         f.design.access === 'web' && f.design.origin && req.headers.origin === f.design.origin
       if (external)

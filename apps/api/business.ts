@@ -1,4 +1,5 @@
 import type { FastifyRequest } from 'fastify'
+import type { PoolClient } from 'pg'
 import { join } from 'node:path'
 import { z } from 'zod'
 
@@ -10,8 +11,28 @@ function unavailable(): never {
 // request, so a second tab cannot redirect a draft or save into another business.
 export function businessOf(req: FastifyRequest): string {
   const id = req.headers['x-desk-business'] ?? 'main'
-  if (id !== 'main' && !z.uuid().safeParse(id).success) unavailable()
-  return id as string
+  if (typeof id !== 'string' || (id !== 'main' && !z.uuid().safeParse(id).success)) unavailable()
+  return id
+}
+
+// Creation and renaming must take the same lock. Run the lookup in a separate
+// statement so a competing transaction's commit is visible after the wait.
+export async function reserveBusinessName(db: Pick<PoolClient, 'query'>, id: string, name: string) {
+  if (/\p{Cc}/u.test(name))
+    throw Object.assign(Error('Choose a single-line business name.'), {
+      statusCode: 400,
+      review: true,
+    })
+  await db.query(
+    "SELECT pg_advisory_xact_lock(hashtext('desk:business-name'),hashtext(lower($1)))",
+    [name],
+  )
+  const existing = await db.query(
+    'SELECT 1 FROM businesses WHERE lower(name)=lower($1) AND id<>$2 LIMIT 1',
+    [name, id],
+  )
+  if (existing.rowCount)
+    throw Object.assign(Error('That business already exists.'), { statusCode: 409, review: true })
 }
 export function connectionRoot(root: string, business: string) {
   return business === 'main' ? root : join(root, 'businesses', z.uuid().parse(business))

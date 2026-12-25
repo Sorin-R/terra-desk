@@ -2,13 +2,14 @@ import { ImapFlow } from 'imapflow'
 import { setTimeout as wait } from 'node:timers/promises'
 import { boss, heartbeat, log, pool, transaction } from '../../packages/database/runtime.ts'
 import { capture, hash } from '../../packages/database/capture.ts'
-import { parseMail } from './parse.ts'
+import { fetchedSource, parseMail } from './parse.ts'
 import { folderName } from '../../packages/contracts/pilot.ts'
 import { ingestPilot } from './pilot.ts'
 await boss.start()
 async function poll(client: ImapFlow, name: string) {
   const folder = 'desk@terra.test/' + name
   const mailbox = await client.mailboxOpen(name, { readOnly: true })
+  if (!mailbox.readOnly || mailbox.path !== name) throw Error('unexpected_mailbox')
   const validity = String(mailbox.uidValidity)
   const last = (await pool.query('SELECT * FROM mailbox_cursors WHERE folder=$1', [folder])).rows[0]
   const uid = last?.validity === validity ? Number(last.uid) : 0
@@ -17,11 +18,11 @@ async function poll(client: ImapFlow, name: string) {
     const range = uid + 1 + ':' + (mailbox.uidNext - 1)
     for await (const mail of client.fetch(
       range,
-      { uid: true, source: true, internalDate: true },
+      { uid: true, size: true, source: true, internalDate: true },
       { uid: true },
     )) {
-      if (mail.uid <= uid || !mail.source) continue
-      const raw = mail.source
+      if (mail.uid <= uid || mail.uid >= mailbox.uidNext) continue
+      const raw = fetchedSource(mail)
       const info = await parseMail(raw).catch(() => ({
         name: 'Unparsed message',
         email: '',

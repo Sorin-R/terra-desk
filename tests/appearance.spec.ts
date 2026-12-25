@@ -149,6 +149,10 @@ test('Appearance previews, persists locally and resets without contacting a prov
   await expect(loader.locator('#desk-progress')).toHaveAttribute('aria-valuenow', '3')
   expect(await shell.evaluate(glass)).toEqual(loadingGlass)
   await expect(loader).toBeHidden()
+  await expect(loader.locator('.desk-spinner')).toHaveCSS('animation-name', 'none')
+  expect(
+    await loader.locator('#desk-progress').evaluate((el) => getComputedStyle(el, '::after').animationName),
+  ).toBe('none')
   await expect(html).toHaveAttribute('data-wallpaper', 'Photo')
   expect(
     await html.evaluate((el) =>

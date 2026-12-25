@@ -1,3 +1,4 @@
+import { releaseReader } from '../../packages/database/session.ts'
 import { extraAccounts } from '../../packages/database/accounts.ts'
 import { mailAccess } from '../../packages/workflows/mail-account.ts'
 import { cleanFilters } from '../../packages/database/inbox-filter.ts'
@@ -50,11 +51,13 @@ async function check() {
 }
 async function tick() {
   const lease = await pool.connect()
+  let acquired: boolean | undefined
   try {
     const {
       rows: [lock],
     } = await lease.query('SELECT pg_try_advisory_lock(43102) acquired')
-    if (!lock.acquired) return
+    acquired = lock.acquired
+    if (!acquired) return
     let status: string
     try {
       await indexLegacyMail()
@@ -83,8 +86,8 @@ async function tick() {
     }
     writeFileSync('/tmp/alive', '')
   } finally {
-    await lease.query('SELECT pg_advisory_unlock(43102)').catch(() => {})
-    lease.release()
+    if (acquired) await releaseReader(lease)
+    else lease.release(acquired === undefined)
   }
 }
 // Keep a slow or unreachable secondary provider off the primary reader loop.

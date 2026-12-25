@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import type { PoolClient } from 'pg'
 import { transaction, pool } from '../../packages/database/runtime.ts'
 import { decrypt, encrypt } from '../../packages/database/capture.ts'
-import { controlled, eligible } from '../../packages/contracts/pilot.ts'
+import { eligible } from '../../packages/contracts/pilot.ts'
 import { sender, type Draft } from '../../packages/contracts/review.ts'
 import { pilotFixtures } from '../../scripts/pilot-fixtures.ts'
 

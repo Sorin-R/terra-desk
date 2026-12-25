@@ -12,7 +12,11 @@ import { draftSchema } from '../contracts/review.ts'
 
 export const metaId = z.string().regex(/^\d{1,32}$/)
 const id = metaId
-export const metaToken = z.string().min(16).max(8192).regex(/^\S+$/)
+export const metaToken = z
+  .string()
+  .min(16)
+  .max(8192)
+  .regex(/^[^\s\p{Cc}\u200b]+$/u)
 const token = metaToken
 const account = z.strictObject({ account: id, accessToken: token })
 export const metaConfig = z
@@ -65,7 +69,11 @@ export function events(payload: unknown, config: MetaConfig, now = Date.now()) {
   const data = webhook.parse(payload)
   const channel: SocialChannel = data.object === 'page' ? 'messenger' : 'instagram'
   const account = config[channel]?.account
-  const result: { mid: string; social: SocialMessage; content: ShadowContent }[] = []
+  const result: {
+    mid: string
+    social: SocialMessage
+    content: ShadowContent
+  }[] = []
   for (const entry of data.entry) {
     if (entry.id !== account) continue
     for (const input of entry.messaging ?? []) {
@@ -164,6 +172,10 @@ export function buildSocial(enquiry: string, social: SocialMessage, body: string
     .digest('hex')
   return { message, digest }
 }
+export function metaAccepted(response: unknown) {
+  return z.object({ message_id: z.string().trim().min(1) }).safeParse(response).success
+}
+
 export function metaRequest(c: MetaConfig, s: SocialMessage, text: string) {
   if (s.channel === 'whatsapp') throw Error('Use the WhatsApp Cloud API')
   const route = c[s.channel]
@@ -180,7 +192,10 @@ export function metaRequest(c: MetaConfig, s: SocialMessage, text: string) {
       method: 'POST',
       redirect: 'error' as const,
       signal: AbortSignal.timeout(10000),
-      headers: { Authorization: 'Bearer ' + auth.accessToken, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + auth.accessToken,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         recipient: { id: s.sender },
         ...(s.channel === 'messenger' ? { messaging_type: 'RESPONSE' } : {}),

@@ -58,6 +58,7 @@ import { Hostinger, HostingerOverview } from './shadow.tsx'
 
 import { useAppearance } from './appearance.tsx'
 import { client } from './startup.ts'
+import { displayPreference } from './theme.ts'
 
 async function post(path: string, data: unknown) {
   const response = await businessFetch('/v1/' + path, {
@@ -65,8 +66,16 @@ async function post(path: string, data: unknown) {
     headers: { 'Content-Type': 'application/json', 'X-Desk': '1' },
     body: JSON.stringify(data),
   })
-  const result = await response.json()
-  if (!response.ok) throw Error(result.error)
+  const result: unknown = await response.json().catch(() => null)
+  if (!result || typeof result !== 'object')
+    throw Error('Unexpected server response. Please retry.')
+  if (!response.ok) {
+    throw Error(
+      'error' in result && typeof result.error === 'string'
+        ? result.error
+        : 'Request failed. Please retry.',
+    )
+  }
   return result
 }
 function Brand() {
@@ -88,7 +97,8 @@ function Login() {
     [remember, setRemember] = useState(!browser),
     [otp, setOtp] = useState(''),
     [second, setSecond] = useState(false),
-    [copied, copy] = useState(false)
+    [copied, copy] = useState(false),
+    [copyError, setCopyError] = useState(false)
   const login = useMutation({
     mutationFn: () =>
       post(
@@ -174,12 +184,19 @@ function Login() {
                 className="command"
                 type="button"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(loginCommand)
-                  copy(true)
+                  try {
+                    await navigator.clipboard.writeText(loginCommand)
+                    copy(true)
+                    setCopyError(false)
+                  } catch {
+                    copy(false)
+                    setCopyError(true)
+                  }
                 }}
               >
                 {loginCommand} {copied ? <Check size={16} /> : <Copy size={16} />}
               </button>
+              {copyError && <p role="alert">Clipboard unavailable. Copy the command manually.</p>}
               <label>
                 Access code
                 <input
@@ -344,8 +361,8 @@ function Dashboard({
     appearance.open()
   }
   const [message, setMessage] = useState('')
-  const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off')
-  const [contrast, setContrast] = useState(() => localStorage.getItem('contrast') === 'on')
+  const [motion, setMotion] = useState(() => displayPreference('motion'))
+  const [contrast, setContrast] = useState(() => displayPreference('contrast'))
   const tools = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const cases = data.cases
@@ -954,12 +971,16 @@ function Dashboard({
                         aria-label={label}
                         aria-checked={index ? contrast : motion}
                         onClick={() => {
-                          if (index) {
-                            setContrast(!contrast)
-                            localStorage.setItem('contrast', contrast ? 'off' : 'on')
-                          } else {
-                            setMotion(!motion)
-                            localStorage.setItem('motion', motion ? 'off' : 'on')
+                          const key = index ? 'contrast' : 'motion'
+                          const enabled = index ? !contrast : !motion
+                          if (index) setContrast(enabled)
+                          else setMotion(enabled)
+                          try {
+                            localStorage.setItem(key, enabled ? 'on' : 'off')
+                          } catch {
+                            setMessage(
+                              'Site storage is unavailable. This change lasts until you reload.',
+                            )
                           }
                         }}
                       >
@@ -1011,7 +1032,12 @@ function App() {
     queryKey: ['today'],
     queryFn: async () => {
       const r = await businessFetch('/v1/cases')
-      if (r.status === 401) return null
+      if (r.status === 401) {
+        // Drop stale workspace responses before a new sign-in can reuse them.
+        client.removeQueries({ queryKey: ['desk'] })
+        client.removeQueries({ queryKey: ['inbox-filter'] })
+        return null
+      }
       if (!r.ok) throw Error()
       return r.json()
     },

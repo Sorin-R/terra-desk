@@ -1,18 +1,14 @@
 import './style.css'
 import './appearance.css'
 import './light.css'
-import { apply, clearLook, readLook } from './theme.ts'
+import { apply, clearLook, displayPreference, readLook } from './theme.ts'
 import { loadDirectory, warmWallpaper } from './startup.ts'
 
 const loader = document.getElementById('desk-loader')!
 const message = document.getElementById('desk-message')!
 const bar = document.getElementById('desk-progress')!
-try {
-  loader.classList.toggle('still', localStorage.getItem('motion') === 'off')
-  loader.classList.toggle('contrast', localStorage.getItem('contrast') === 'on')
-} catch {
-  // Follow the system motion preference if storage is disabled.
-}
+loader.classList.toggle('still', !displayPreference('motion'))
+loader.classList.toggle('contrast', displayPreference('contrast'))
 
 let completed = 0
 function advance() {

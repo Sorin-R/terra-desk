@@ -26,6 +26,11 @@
 #root:not(:empty) + #desk-loader {
   visibility: hidden;
 }
+/* Hidden elements still run infinite animations. Stop them once React has rendered. */
+#root:not(:empty) + #desk-loader .desk-spinner,
+#root:not(:empty) + #desk-loader #desk-progress::after {
+  animation: none;
+}
 #root:has(> .shell) + #desk-loader:not(.still) {
   opacity: 0;
   transition:

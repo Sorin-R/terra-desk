@@ -36,20 +36,16 @@ export function windowSession(
       return { saved: true }
     }
     checked = undefined
-    if (
-      !metaToken.safeParse(secret).success ||
-      secret === verifyToken ||
-      /^\d{1,20}$/.test(secret) ||
-      /[\x00-\x1f\x7f\u200b]/.test(secret)
-    )
-      return { error: 'Check the App Secret. Use App settings > Basic > App secret > Show.' }
+    if (!metaToken.safeParse(secret).success || secret === verifyToken || /^\d{1,20}$/.test(secret))
+      return {
+        error: 'Check the App Secret. Use App settings > Basic > App secret > Show.',
+      }
     if (
       !metaToken.safeParse(token).success ||
       token === verifyToken ||
       token === secret ||
       /^[a-f0-9]{32}$/i.test(token) ||
-      /^\d{1,20}$/.test(token) ||
-      /[\x00-\x1f\x7f\u200b]/.test(token)
+      /^\d{1,20}$/.test(token)
     )
       return {
         error: 'Check the Page access token. Use the full token from Messenger API Settings.',
@@ -60,11 +56,17 @@ export function windowSession(
         error:
           'Meta could not confirm a Page. Check your connection and paste a fresh Page access token. Your App Secret is still in the form.',
       }
-    const settings = { appSecret: secret, messenger: { account: page.id, accessToken: token } }
+    const settings = {
+      appSecret: secret,
+      messenger: { account: page.id, accessToken: token },
+    }
     if (!metaConfig.safeParse({ ...settings, verifyToken }).success)
       return { error: 'Check the account settings and try again.' }
     checked = settings
-    return { page: page.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').slice(0, 90), id: page.id }
+    return {
+      page: page.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').slice(0, 90),
+      id: page.id,
+    }
   }
 }
 
@@ -100,7 +102,9 @@ export async function runWindow(verifyToken: string, save: (data: MessengerSetti
       try {
         result = await session(JSON.parse(line))
       } catch {
-        result = { error: 'Could not save the settings. Check the private folder and try again.' }
+        result = {
+          error: 'Could not save the settings. Check the private folder and try again.',
+        }
       }
       if (child.stdin.writable) child.stdin.write(JSON.stringify(result) + '\n')
     }

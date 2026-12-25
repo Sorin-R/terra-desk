@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import pg from 'pg'
+import { inTransaction } from './session.ts'
 import { PgBoss } from 'pg-boss'
 import pino from 'pino'
 export const role = process.env.ROLE
@@ -28,18 +29,7 @@ export const boss = new PgBoss({
 pool.on('error', () => log.error('db.connection_failed'))
 boss.on('error', (e) => log.error({ code: (e as NodeJS.ErrnoException).code }, 'queue.failed'))
 export async function transaction<T>(fn: (db: pg.PoolClient) => Promise<T>) {
-  const db = await pool.connect()
-  try {
-    await db.query('BEGIN')
-    const result = await fn(db)
-    await db.query('COMMIT')
-    return result
-  } catch (error) {
-    await db.query('ROLLBACK')
-    throw error
-  } finally {
-    db.release()
-  }
+  return inTransaction(await pool.connect(), fn)
 }
 export async function heartbeat() {
   await pool.query(

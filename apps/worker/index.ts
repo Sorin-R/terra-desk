@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
 import { boss, heartbeat, log, transaction } from '../../packages/database/runtime.ts'
 import { deadline } from '../../packages/workflows/deadline.ts'
@@ -26,4 +27,7 @@ await boss.work('capture', { pollingIntervalSeconds: 1 }, async (jobs) => {
   }
 })
 await heartbeat()
-setInterval(() => heartbeat().catch(() => log.warn('heartbeat.failed')), 4000)
+for (;;) {
+  await wait(4000)
+  await heartbeat().catch(() => log.warn('heartbeat.failed'))
+}

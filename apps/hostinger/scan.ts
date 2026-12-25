@@ -18,7 +18,7 @@ import {
 } from '../../packages/database/inbox-filter.ts'
 import { fingerprint, open } from '../../packages/database/shadow.ts'
 import { ownNotification } from '../../packages/database/form-notices.ts'
-import { parseMail } from '../intake/parse.ts'
+import { fetchedSource, parseMail } from '../intake/parse.ts'
 import { deadline } from '../../packages/workflows/deadline.ts'
 import {
   evidence,
@@ -152,19 +152,14 @@ export async function scan(client: ImapFlow, config: ShadowConfig, account = 'em
       if (item.uid < from || item.uid > until) continue
       const received = item.internalDate ? new Date(item.internalDate) : new Date()
       const { due } = deadline(received)
-      const raw = item.source
-      if (!raw && item.size !== 0) throw Error('incomplete_fetch')
-      if (raw && ownNotification(raw, account)) continue
-      const large = (item.size ?? raw?.length ?? 0) > limit
-      const content = await analyse(
-        large ? undefined : (raw ?? Buffer.alloc(0)),
-        item.envelope,
-        account,
-      )
+      const raw = fetchedSource(item, limit)
+      if (ownNotification(raw, account)) continue
+      const large = (item.size ?? raw.length) > limit
+      const content = await analyse(large ? undefined : raw, item.envelope, account)
       if (account !== 'email') content.draft = ''
       const id = randomUUID()
       const key = fingerprint(
-        large || !raw?.length
+        large || !raw.length
           ? [folder, validity, item.uid].join(':')
           : (account === 'email' ? '' : account + ':') + raw.toString('base64'),
       )

@@ -15,6 +15,7 @@
   "scripts": {
     "build": "vite build apps/dashboard",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings -D no-explicit-any apps packages catalogues infra prompts scripts terra-forms tests *.ts",
     "test": "vitest run",
     "start": "docker compose up --build --wait",
     "stop": "docker compose stop",
@@ -25,6 +26,9 @@
     "verify:agent": "node scripts/verify-agent.mjs",
     "verify:sent": "node scripts/verify-sent.mjs",
     "test:ui": "playwright test"
+  },
+  "overrides": {
+    "domutils": "4.1.2"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.346",
@@ -62,6 +66,7 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "oxlint": "1.99.0",
     "prettier": "3.10.3",
     "typescript": "7.0.2",
     "vite": "8.4.3",

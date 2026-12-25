@@ -148,6 +148,21 @@ export async function analyse(
   const assessment = assess(output.data, text, context, output.tokens)
   return { ...assessment, cost: output.cost }
 }
+const usageSchema = z
+  .object({
+    input_tokens: z.int().nonnegative(),
+    output_tokens: z.int().nonnegative(),
+    total_tokens: z.int().nonnegative(),
+    input_tokens_details: z.object({ cached_tokens: z.int().nonnegative().optional() }).nullish(),
+  })
+  .refine((u) => (u.input_tokens_details?.cached_tokens ?? 0) <= u.input_tokens)
+
+const providerAnswer = z.object({
+  status: z.literal('completed'),
+  output: z.array(z.object({ type: z.string(), content: z.unknown().optional() })),
+  usage: usageSchema.nullish(),
+})
+
 export async function structured<T extends z.ZodType>(
   key: string,
   name: string,
@@ -171,20 +186,33 @@ export async function structured<T extends z.ZodType>(
       text: { format: { type: 'json_schema', name, strict: true, schema } },
     }),
   })
-  if (!response.ok) throw Error('Provider unavailable')
-  const answer = await response.json()
-  if (answer.status !== 'completed') throw Error('Incomplete')
-  const content = answer.output
-    .find((v: { type: string }) => v.type === 'message')
-    ?.content?.find((v: { type: string }) => v.type === 'output_text')
-  const usage = answer.usage
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    throw Error('Provider unavailable')
+  }
+  const parsed = providerAnswer.safeParse(await response.json().catch(() => null))
+  if (!parsed.success) throw Error('Incomplete')
+  const { output, usage } = parsed.data
+  const content = output.find((item) => item.type === 'message')?.content
+  const parts = z
+    .array(z.object({ type: z.string(), text: z.string().optional() }))
+    .safeParse(content)
+  const text = parts.data?.find((item) => item.type === 'output_text')?.text
+  if (!text) throw Error('Incomplete')
+  let data: z.infer<T>
+  try {
+    data = shape.parse(JSON.parse(text))
+  } catch {
+    // Do not propagate provider text from JSON or schema validation errors.
+    throw Error('Invalid provider output')
+  }
 
   const cached = usage?.input_tokens_details?.cached_tokens ?? 0
   const cost = usage
     ? ((usage.input_tokens - cached) * 0.75 + cached * 0.075 + usage.output_tokens * 4.5) / 1e6
     : null
   return {
-    data: shape.parse(JSON.parse(content.text)) as z.infer<T>,
+    data,
     tokens: usage?.total_tokens ?? 0,
     cost,
   }

@@ -5,8 +5,8 @@
   if (!(form instanceof HTMLFormElement))
     throw Error('Terra Forms could not find the website form.')
   if (form.hasAttribute('data-terra-bound')) return
-  form.setAttribute('data-terra-bound', '')
   const fields = JSON.parse(script.dataset.fields)
+  form.setAttribute('data-terra-bound', '')
   const url = script.dataset.endpoint
   const statusLine = document.createElement('output')
   statusLine.setAttribute('role', 'status')
@@ -17,6 +17,8 @@
     e.preventDefault()
     if (pending) return
     pending = true
+    let timer
+    const controller = new AbortController()
     try {
       const data = new FormData(form),
         answers = Object.create(null)
@@ -30,7 +32,7 @@
           answers[key] = await new Promise((resolve, reject) => {
             const reader = new FileReader()
             reader.onload = () => resolve(reader.result)
-            reader.onerror = () => reject(Error('Cannot open file.'))
+            reader.onabort = reader.onerror = () => reject(Error('Cannot open file.'))
             reader.readAsDataURL(v)
           })
         } else if (String(v).trim())
@@ -42,10 +44,12 @@
                 : String(v).trim()
       }
       statusLine.textContent = 'Sending…'
+      timer = setTimeout(() => controller.abort(), 30000)
       id ??= crypto.randomUUID()
       const res = await fetch(url, {
         method: 'POST',
         credentials: 'omit',
+        signal: controller.signal,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ submissionId: id, answers }),
       })
@@ -55,8 +59,11 @@
       id = undefined
       statusLine.textContent = script.dataset.success
     } catch (error) {
-      statusLine.textContent = error.message
+      statusLine.textContent = controller.signal.aborted
+        ? 'Sending timed out. Please try again.'
+        : error.message
     } finally {
+      clearTimeout(timer)
       pending = false
     }
   })

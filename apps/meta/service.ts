@@ -21,6 +21,7 @@ import {
   incomingSocial,
   signed,
   buildSocial,
+  metaAccepted,
   metaRequest,
   windowMs,
   type MetaConfig,
@@ -126,8 +127,8 @@ async function dispatch(
       state = 'unknown'
       const response = await transport(request)
       if (response.ok) {
-        const json = (await response.json()) as { message_id?: string }
-        if (social.channel === 'whatsapp' ? whatsAppAccepted(json) : json.message_id)
+        const json: unknown = await response.json()
+        if (social.channel === 'whatsapp' ? whatsAppAccepted(json) : metaAccepted(json))
           state = 'accepted'
       } else if (response.status >= 400 && response.status < 500) {
         state = 'rejected'

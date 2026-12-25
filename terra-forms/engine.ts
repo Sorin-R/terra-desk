@@ -119,7 +119,7 @@ export function schema(d: Design) {
           ? z
               .string()
               .max(1400000)
-              .regex(/^data:(application\/pdf|image\/png|image\/jpeg);base64,[a-zA-Z0-9+/]+=*$/)
+              .regex(/^data:(application\/pdf|image\/png|image\/jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/)
           : pattern(f)
       rule = rule.describe(f.label)
       return [f.key, f.required ? rule : rule.optional()]
@@ -163,8 +163,16 @@ export function normalise(d: Design, input: unknown): Normalised | string {
           : header === 'data:image/jpeg;base64'
             ? 'jpg'
             : 'pdf'
-      const magic = { png: '89504e470d0a1a0a', jpg: 'ffd8ff', pdf: '255044462d' }[ext]
-      if (file.length > 1048576 || !file.subarray(0, 8).toString('hex').startsWith(magic))
+      const magic = {
+        png: '89504e470d0a1a0a',
+        jpg: 'ffd8ff',
+        pdf: '255044462d',
+      }[ext]
+      if (
+        file.length > 1048576 ||
+        file.toString('base64') !== encoded ||
+        !file.subarray(0, 8).toString('hex').startsWith(magic)
+      )
         return 'Upload a PDF, JPEG or PNG up to 1 MB.'
       attachment = encoded!
       v = 'attachment.' + ext

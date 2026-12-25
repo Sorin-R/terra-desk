@@ -65,7 +65,10 @@ const sendInput = previewInput.extend({
   token: z.string().length(64),
   confirm: z.literal(true),
 })
-const socialConfirmation = sendInput.extend({ from: z.string().max(90), to: z.string().max(160) })
+const socialConfirmation = sendInput.extend({
+  from: z.string().max(90),
+  to: z.string().max(160),
+})
 async function socialHold(db: Pick<PoolClient, 'query'>, id: string, s: SocialMessage) {
   const {
     rows: [link],
@@ -170,11 +173,17 @@ export function shadowRoutes(app: FastifyInstance) {
           : null
       const account =
         z
-          .object({ account: z.union([z.uuid(), z.literal('email')]).default('email') })
+          .object({
+            account: z.union([z.uuid(), z.literal('email')]).default('email'),
+          })
           .safeParse(req.query).data?.account ?? fail('Invalid account.')
       const from = await fromAddress(account)
       const input = confirmation
-        ? { to: confirmation.to, subject: confirmation.subject, body: confirmation.body }
+        ? {
+            to: confirmation.to,
+            subject: confirmation.subject,
+            body: confirmation.body,
+          }
         : req.body
       const draft =
         draftSchema.safeParse(input).data ??
@@ -278,7 +287,14 @@ export function shadowRoutes(app: FastifyInstance) {
       [channel, view, category, scope, inboxPageSize, (page - 1) * inboxPageSize],
     )
     const entries = rows.map(
-      ({ payload, folder, matches_channel, matches_view, captured, ...row }) => {
+      ({
+        payload,
+        folder,
+        matches_channel: _channel,
+        matches_view: _view,
+        captured: _captured,
+        ...row
+      }) => {
         const { source, quoteForm, customer } = open(payload, row.id)
         return {
           ...row,
@@ -484,7 +500,13 @@ export function shadowRoutes(app: FastifyInstance) {
               review,
               id,
               latest === message.text ? 'checked' : 'corrected',
-              seal({ body: message.text, note: 'Approved in the reply preview.' }, review),
+              seal(
+                {
+                  body: message.text,
+                  note: 'Approved in the reply preview.',
+                },
+                review,
+              ),
             ],
           )
           return { state: 'approved' }

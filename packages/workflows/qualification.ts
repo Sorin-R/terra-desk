@@ -31,7 +31,7 @@ export function sanitise(text: string) {
       '[credential]',
     )
     .replace(/(?<![£\d])\+?\d[\d ()-]{8,}\d/g, '[phone]')
-    .replace(/[\u0000-\u001f]+/g, ' ')
+    .replace(/\p{Cc}+/gu, ' ')
     .trim()
 }
 export function evidence(info: Enquiry): Span[] {

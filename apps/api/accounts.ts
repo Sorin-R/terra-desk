@@ -1,4 +1,4 @@
-import { businessOf } from './business.ts'
+import { businessOf, reserveBusinessName } from './business.ts'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { FastifyInstance } from 'fastify'
@@ -81,12 +81,13 @@ export function accountRoutes(app: FastifyInstance) {
       won: 0,
       revenue: 0,
     }))
+    const byId = new Map(accounts.map((account) => [account.id, account]))
     const { rows: deals } = await pool.query(
       "SELECT e.account,e.id,d.payload,t.feedback FROM shadow_enquiries e JOIN agent_tasks t USING(id) LEFT JOIN sales_deals d USING(id) WHERE t.category IN ('lead','product') AND e.account IN (SELECT id FROM desk_accounts WHERE business=$1)",
       [business],
     )
     for (const d of deals) {
-      const a = accounts.find((r) => r.id === d.account)
+      const a = byId.get(d.account)
       if (!a) continue
       a.qualified++
       const deal = d.payload ? open(d.payload, 'sale:' + d.id) : null
@@ -104,12 +105,15 @@ export function accountRoutes(app: FastifyInstance) {
       fail('Choose a business name.')
     const id = randomUUID()
     const settings = { ...initial, business: name, consent: false, products: [], skills: [] }
-    const r = await pool.query(
-      'WITH created AS (INSERT INTO businesses(id,name,payload,modes) SELECT $1,$2,$3,$4 WHERE NOT EXISTS(SELECT FROM businesses WHERE lower(name)=lower($2)) RETURNING id) INSERT INTO business_filter(business,channel) SELECT id,channel FROM created CROSS JOIN inbox_filter',
-      [id, name, seal(settings, 'agent-settings:' + id), settings.modes],
-    )
-    if (!r.rowCount) fail('That business already exists.')
-    return { id }
+    return transaction(async (db) => {
+      await reserveBusinessName(db, id, name)
+      const created = await db.query(
+        'WITH created AS (INSERT INTO businesses(id,name,payload,modes) VALUES($1,$2,$3,$4) RETURNING id) INSERT INTO business_filter(business,channel) SELECT id,channel FROM created CROSS JOIN inbox_filter',
+        [id, name, seal(settings, 'agent-settings:' + id), settings.modes],
+      )
+      if (!created.rowCount) fail('Inbox filters unavailable. Try again later.', 503)
+      return { id }
+    })
   })
   app.post(path + '/state', async (req) => {
     const { id, active } =
@@ -124,6 +128,7 @@ export function accountRoutes(app: FastifyInstance) {
   })
   app.post(path, { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (req) => {
     const c = accountInput.safeParse(req.body).data ?? fail('Check all fields and credentials.')
+    if (/\p{Cc}/u.test(c.label)) fail('Choose a single-line account label.')
     const mail = mailProviders.some((p) => p === c.provider)
     const channel = mail ? 'email' : c.provider
     if (mail) c.address = c.address.toLowerCase()
@@ -165,11 +170,13 @@ export function accountRoutes(app: FastifyInstance) {
           'UPDATE desk_accounts SET label=$2,active=true,status=NULL,checked=NULL WHERE id=$1',
           [id, c.label],
         )
-      } else
-        await db.query(
-          'INSERT INTO desk_accounts(id,business,channel,provider,address,label) VALUES($1,$2,$3,$4,$5,$6)',
+      } else {
+        const inserted = await db.query(
+          'INSERT INTO desk_accounts(id,business,channel,provider,address,label) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (channel,address) DO NOTHING',
           [id, c.business, channel, c.provider, c.address, c.label],
         )
+        if (!inserted.rowCount) fail('Account already exists. Refresh your accounts.', 409)
+      }
       const saved = { ...c, start: old ? open(old.payload, 'account:' + id).start : start }
       await db.query(
         'INSERT INTO account_keys(account,mail,payload) VALUES($1,$2,$3) ON CONFLICT(account) DO UPDATE SET payload=EXCLUDED.payload',

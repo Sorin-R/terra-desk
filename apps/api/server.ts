@@ -56,20 +56,34 @@ await app.register(session, {
   ...(browser ? { cookieName: '__Host-terra-desk' } : trial ? { cookieName: 'terra-trial' } : {}),
   key: Buffer.from(key('session'), 'hex'),
   expiry: rememberedSeconds,
-  cookie: { path: '/', httpOnly: true, sameSite: 'strict', secure: browser, maxAge: shortSeconds },
+  cookie: {
+    path: '/',
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: browser,
+    maxAge: shortSeconds,
+  },
 })
 app.setErrorHandler((error, request, reply) => {
-  const status = (error as { statusCode?: number }).statusCode ?? 500
+  const code = (error as { statusCode?: unknown } | null)?.statusCode
+  const status =
+    typeof code === 'number' && Number.isInteger(code) && code >= 400 && code <= 599 ? code : 500
   if (error instanceof Error && 'review' in error)
     return reply.code(status).send({ error: error.message })
   if (status >= 500)
-    log.error({ code: (error as NodeJS.ErrnoException).code, request: request.id }, 'api.failed')
-  reply
-    .code(status)
-    .send({ error: status === 429 ? 'Too many requests. Try again shortly.' : 'Request failed' })
+    log.error(
+      {
+        code: (error as NodeJS.ErrnoException | null)?.code,
+        request: request.id,
+      },
+      'api.failed',
+    )
+  reply.code(status).send({
+    error: status === 429 ? 'Too many requests. Try again shortly.' : 'Request failed',
+  })
 })
 app.addHook('onRequest', async (req, res) => {
-  const path = req.url.split('?')[0]
+  const path = req.routeOptions.url ?? req.url.split('?')[0]
   if (path === '/health') return
   const host = (browser ? 'https://' : 'http://') + req.headers.host
   const internal =
@@ -120,9 +134,9 @@ if (live)
         path,
       )
     )
-      return res
-        .code(403)
-        .send({ error: 'Sample and pilot actions are disabled on the live desk.' })
+      return res.code(403).send({
+        error: 'Sample and pilot actions are disabled on the live desk.',
+      })
   })
 app.addHook('preHandler', guardBusiness)
 if (trial)
@@ -141,9 +155,9 @@ if (trial)
         (route.startsWith('/v1/shadow/') &&
           (route.endsWith('/preview') || route.endsWith('/send'))))
     )
-      return res
-        .code(403)
-        .send({ error: 'Live connections, paid AI and delivery are disabled in the VPS trial.' })
+      return res.code(403).send({
+        error: 'Live connections, paid AI and delivery are disabled in the VPS trial.',
+      })
   })
 reviewRoutes(app)
 pilotRoutes(app)
@@ -166,9 +180,9 @@ app.post(
     if (browser) {
       const parsed = credentials.safeParse(req.body)
       const invalid = () =>
-        res
-          .code(401)
-          .send({ error: 'Check your email and password, then enter a fresh authenticator code.' })
+        res.code(401).send({
+          error: 'Check your email and password, then enter a fresh authenticator code.',
+        })
       if (!parsed.success) return invalid()
       const remember = parsed.data.remember === true
       const maxAge = remember ? rememberedSeconds : shortSeconds
@@ -192,7 +206,7 @@ app.post(
     const parsed = z
       .strictObject({
         code: z.string().trim().length(16),
-        otp: z.string().optional(),
+        otp: z.union([z.literal(''), z.string().regex(/^\d{6}$/)]).optional(),
         remember: z.boolean().optional(),
       })
       .safeParse(req.body)

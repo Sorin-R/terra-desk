@@ -1,4 +1,4 @@
-import { businessOf, connectionRoot } from './business.ts'
+import { businessOf, connectionRoot, reserveBusinessName } from './business.ts'
 import { businessFor } from '../../packages/database/accounts.ts'
 import type { Deal } from '../../packages/contracts/sales.ts'
 import { readSettings } from '../../packages/workflows/connection-env.ts'
@@ -309,7 +309,13 @@ export function agentRoutes(app: FastifyInstance) {
       const old = await current(db, true, business)
       if (old.revision !== input.revision)
         fail('Settings changed in another window. Reload before editing.', 409)
-      await db.query('UPDATE businesses SET name=$2 WHERE id=$1', [business, input.config.business])
+      if (old.config.business !== input.config.business) {
+        await reserveBusinessName(db, business, input.config.business)
+        await db.query('UPDATE businesses SET name=$2 WHERE id=$1', [
+          business,
+          input.config.business,
+        ])
+      }
       if (business !== 'main') {
         await db.query(
           'UPDATE businesses SET payload=$2,modes=$3,revision=revision+1,consent=$4,enabled_since=CASE WHEN NOT consent THEN now() ELSE enabled_since END WHERE id=$1',

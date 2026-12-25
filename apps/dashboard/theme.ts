@@ -27,6 +27,15 @@ export function glassTransparency(look: Look) {
   return look.transparency ?? (isOriginalPalette(look) ? 50 : look.mode === 'light' ? 13 : 18)
 }
 
+export function displayPreference(key: 'motion' | 'contrast') {
+  try {
+    const value = localStorage.getItem(key)
+    return key === 'motion' ? value !== 'off' : value === 'on'
+  } catch {
+    return key === 'motion'
+  }
+}
+
 export function readLook(): Look {
   try {
     const { mode, background, tint, photo, transparency } = JSON.parse(

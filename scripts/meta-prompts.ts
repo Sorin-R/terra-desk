@@ -21,7 +21,7 @@ export async function promptMeta(
       else if (value === verifyToken) notice('That is the webhook verification token. ' + help)
       else if (other === value) notice('That matches the app secret. ' + help)
       else if (/^\d{1,20}$/.test(value)) notice('That looks like an ID. ' + help)
-      else if (!metaToken.safeParse(value).success || /[\x00-\x1f\x7f\u200b]/.test(value))
+      else if (!metaToken.safeParse(value).success)
         notice(label + ' must be a single value with 16 to 8192 characters and no spaces. ' + help)
       else return value
     }

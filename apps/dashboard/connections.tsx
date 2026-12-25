@@ -1,7 +1,7 @@
 import { businessFetch, primaryBusiness } from './business.ts'
 import { Accounts } from './accounts.tsx'
 import { FilterContext, FilterSettings } from './inbox-filter.tsx'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Check,
   ChevronRight,
@@ -44,7 +44,34 @@ const icons: Record<string, LucideIcon> = {
   linkedin: Briefcase,
   x: AtSign,
 }
-type Post = (path: string, data: unknown) => Promise<any>
+type Post = (path: string, data: unknown) => Promise<unknown>
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+function isConnectionState(value: unknown): value is ConnectionState {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.revision === 'string' &&
+    Array.isArray(value.saved) &&
+    value.saved.every((field: unknown) => typeof field === 'string') &&
+    typeof value.linked === 'boolean' &&
+    typeof value.legacy === 'boolean' &&
+    (value.unified === undefined || typeof value.unified === 'boolean')
+  )
+}
+function isPreview(value: unknown): value is Preview {
+  return (
+    isRecord(value) &&
+    typeof value.message === 'string' &&
+    typeof value.proof === 'string' &&
+    Number.isSafeInteger(value.expires) &&
+    (value.pageId === undefined || typeof value.pageId === 'string') &&
+    (value.instagramId === undefined || typeof value.instagramId === 'string')
+  )
+}
+
 function stored(c: Connection, s?: ConnectionState) {
   return (
     s?.legacy ||
@@ -59,18 +86,28 @@ export function Connections({ post }: { post: Post }) {
   )
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const loading = useRef<AbortController | null>(null)
   async function load() {
+    loading.current?.abort()
+    const controller = new AbortController()
+    loading.current = controller
     try {
       setError(false)
-      const res = await businessFetch('/v1/connections', { cache: 'no-store' })
+      const res = await businessFetch('/v1/connections', {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
       if (!res.ok) throw Error()
-      setStates(await res.json())
+      const result: unknown = await res.json()
+      if (!Array.isArray(result) || !result.every(isConnectionState)) throw Error()
+      if (!controller.signal.aborted) setStates(result)
     } catch {
-      setError(true)
+      if (!controller.signal.aborted) setError(true)
     }
   }
   useEffect(() => {
     void load()
+    return () => loading.current?.abort()
   }, [])
   const state = states.find((s) => s.id === active.id)
   function choose(c: Connection) {
@@ -189,7 +226,16 @@ function ConnectionEditor({
         : 'direct')
   const staged = c.group === 'Planned' || ['github', 'n8n'].includes(c.id)
   const Icon = icons[c.id]!
+  // An asynchronous clipboard read must never overwrite a newer edit or a cleared field.
+  const clipboardVersion = useRef(0)
+  useEffect(
+    () => () => {
+      clipboardVersion.current++
+    },
+    [],
+  )
   function edit(key: string, value: string) {
+    clipboardVersion.current++
     setNotice('')
     warn('')
     review(undefined)
@@ -200,11 +246,14 @@ function ConnectionEditor({
     })
   }
   async function paste(key: string) {
+    const version = ++clipboardVersion.current
     try {
       const value = await navigator.clipboard.readText()
+      if (version !== clipboardVersion.current) return
       if (!value.trim()) throw Error()
       edit(key, value)
     } catch {
+      if (version !== clipboardVersion.current) return
       warn('Click inside the field and press Ctrl + V to paste.')
       document.getElementById(key)?.focus()
     }
@@ -212,16 +261,22 @@ function ConnectionEditor({
   const fields = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ''))
   if (c.id === 'instagram') fields.INSTAGRAM_MODE = mode
   async function submit() {
+    clipboardVersion.current++
     warn('')
     setNotice('')
     setBusy(true)
     try {
       const path = 'connections/' + c.id + '/'
       const data = { revision: state.revision, fields }
-      if (!preview) review(await post(path + 'check', data))
-      else {
+      if (!preview) {
+        const result = await post(path + 'check', data)
+        if (!isPreview(result)) throw Error('Could not verify the settings. Please check again.')
+        review(result)
+      } else {
         const { proof, expires, pageId, instagramId } = preview
-        await post(path + 'save', { ...data, proof, expires, pageId, instagramId })
+        const result = await post(path + 'save', { ...data, proof, expires, pageId, instagramId })
+        if (!isRecord(result) || result.ok !== true)
+          throw Error('Could not confirm the save. Refresh and check your settings.')
         change({})
         review(undefined)
         setNotice(
@@ -377,6 +432,7 @@ function ConnectionEditor({
         <button
           disabled={busy}
           onClick={() => {
+            clipboardVersion.current++
             change({})
             review(undefined)
             warn('')

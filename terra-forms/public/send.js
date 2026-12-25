@@ -6,6 +6,8 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault()
   if (submitButton.disabled) return
   submitButton.disabled = true
+  let timer
+  const controller = new AbortController()
   try {
     const data = new FormData(form),
       answers = Object.create(null)
@@ -22,7 +24,7 @@ form.addEventListener('submit', async (e) => {
         answers[key] = await new Promise((resolve, reject) => {
           const reader = new FileReader()
           reader.onload = () => resolve(reader.result)
-          reader.onerror = () => reject(Error('Cannot open file.'))
+          reader.onabort = reader.onerror = () => reject(Error('Cannot open file.'))
           reader.readAsDataURL(v)
         })
       } else if (v && String(v).trim())
@@ -32,9 +34,11 @@ form.addEventListener('submit', async (e) => {
             : String(v).trim()
     }
     statusLine.textContent = 'Sending…'
+    timer = setTimeout(() => controller.abort(), 30000)
     const response = await fetch(location.pathname, {
       method: 'POST',
       credentials: 'omit',
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         submissionId,
@@ -48,7 +52,11 @@ form.addEventListener('submit', async (e) => {
     statusLine.textContent = form.dataset.success
     form.replaceChildren(statusLine)
   } catch (error) {
-    statusLine.textContent = error.message
+    statusLine.textContent = controller.signal.aborted
+      ? 'Sending timed out. Please try again.'
+      : error.message
     submitButton.disabled = false
+  } finally {
+    clearTimeout(timer)
   }
 })
