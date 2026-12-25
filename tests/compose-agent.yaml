@@ -1,3 +1,17 @@
 services:
+  keys:
+    command: ["sh", "-ec", "chown 1000:1000 /test-connections /test-meta /test-whatsapp && chmod 700 /test-connections /test-meta /test-whatsapp && exec node /keys.mjs"]
+    volumes:
+      - test-connections:/test-connections
+      - test-meta:/test-meta
+      - test-whatsapp:/test-whatsapp
   api:
+    volumes:
+      - test-connections:/connections
+      - test-meta:/connections/meta
+      - test-whatsapp:/connections/whatsapp
     command: ["--import", "./tests/agent-mock.mjs", "apps/api/server.ts"]
+volumes:
+  test-connections:
+  test-meta:
+  test-whatsapp:

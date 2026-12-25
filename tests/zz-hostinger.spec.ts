@@ -1,3 +1,4 @@
+import { waitForBudget } from './request-budget.ts'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -12,7 +13,7 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
       process.env.PILOT_TEST_PROJECT !== process.env.COMPOSE_PROJECT_NAME,
     'Disposable stack only',
   )
-  test.setTimeout(90000)
+  test.setTimeout(210000)
   const compose = (...args: string[]) =>
     execFileSync('docker', ['compose', ...args], { encoding: 'utf8' }).trim()
   console.log(compose('run', '--rm', '--no-deps', '-T', 'shadow-test'))
@@ -83,6 +84,7 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
   await page.getByLabel('I have already replied in Hostinger').check()
   await button('Record manual reply').click()
   await expect(page.getByText('Manual reply recorded')).toBeVisible()
+  await waitForBudget(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await button('Back to Inbox').click()
   await expect(page.locator('.ledger button')).toHaveCount(25)
@@ -145,6 +147,7 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
   await expect(page.locator('.quote-facts')).toContainText('2–3 months')
   await expect(page.getByLabel('Local draft')).toHaveValue(/Hello Alex/)
   await expect(page.locator('.reply-preview')).toContainText('alex@example.test')
+  await waitForBudget(page)
   await button('Mark priority').click()
   await expect(button('Remove priority')).toBeVisible()
   await button('Archive').click()
@@ -154,7 +157,12 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
   await expect(page.locator('.ledger button')).toHaveCount(0)
   await button('Archived').click()
   await page.locator('.ledger button').click()
+  const restored = page.waitForResponse(
+    (r) => r.url().endsWith('/labels') && r.request().postDataJSON()?.archived === false,
+    { timeout: 10000 },
+  )
   await button('Restore to Inbox').click()
+  expect((await restored).status()).toBe(200)
   await expect(button('Archive')).toBeVisible()
   await button('Back to Inbox').click()
   await button('Priority').click()

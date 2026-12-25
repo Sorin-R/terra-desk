@@ -1,3 +1,4 @@
+import { waitForBudget } from './request-budget.ts'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -15,7 +16,7 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
       baseURL !== 'http://127.0.0.1:14312',
     'Isolated Docker only',
   )
-  test.setTimeout(210000)
+  test.setTimeout(280000)
   const compose = (...args: string[]) =>
     execFileSync('docker', ['compose', ...args], { encoding: 'utf8' }).trim()
   const sql = (q: string) =>
@@ -316,6 +317,7 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
     rate: null,
   })
   expect(await noMemory.json()).toMatchObject({ context: 0, kind: 'followup' })
+  await waitForBudget(page)
   await page.goto('/#reports')
   await expect(page.getByText('£1,750.00')).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })

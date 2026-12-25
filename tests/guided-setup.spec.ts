@@ -223,3 +223,17 @@ test('a damaged logo and a blocked storage area leave practice usable', async ({
   await expect(guide.getByText(/Browser storage is unavailable/)).toBeVisible()
   await expect(guide.getByRole('heading', { name: 'Channels' })).toBeVisible()
 })
+
+test('a failed background refresh preserves owner edits but an expired session clears the workspace', async ({page})=>{
+  await preview(page,'live')
+  const email=page.getByLabel('Contact email')
+  await email.fill('unsaved@example.test')
+  let status=429
+  await page.route('**/v1/cases',route=>route.fulfill({status,json:{error:'Unavailable'}}))
+  await expect(page.getByText(/Refresh interrupted/)).toBeVisible({timeout:15000})
+  await expect(email).toHaveValue('unsaved@example.test')
+  status=401
+  await page.getByRole('button',{name:'Retry refresh'}).click()
+  await expect(email).toHaveCount(0)
+  await expect(page.getByRole('region',{name:'Guided setup'})).toHaveCount(0)
+})

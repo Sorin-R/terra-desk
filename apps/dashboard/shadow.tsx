@@ -761,7 +761,17 @@ function ShadowEditor({
   const client = useQueryClient()
   const labels = useMutation({
     mutationFn: (change: { priority: boolean } | { archived: boolean }) => changeLabel(id, change),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['desk', 'shadow'] }),
+    onSuccess: async (_, change) => {
+      // A summary refresh may remove an archived row. Keep the open message in
+      // sync with the acknowledged label even if an earlier detail GET is slow.
+      const key = ['desk', 'shadow', id]
+      await client.cancelQueries({ queryKey: key, exact: true })
+      client.setQueryData<ShadowDetail>(key, (old) => old && { ...old, ...change })
+      await client.invalidateQueries({
+        queryKey: ['desk', 'shadow'],
+        predicate: (q) => q.queryKey[2] !== id,
+      })
+    },
   })
   const social = data.social && socialNames[data.social.channel]
   const latest = data.reviews[0]?.body ?? data.draft

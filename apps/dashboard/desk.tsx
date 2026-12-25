@@ -1117,7 +1117,7 @@ function App() {
     queryKey: ['today'],
     queryFn: async () => {
       const r = await businessFetch('/v1/cases')
-      if (r.status === 401) {
+      if (r.status === 401 || r.status === 403) {
         // Drop stale workspace responses before a new sign-in can reuse them.
         client.removeQueries({ queryKey: ['desk'] })
         client.removeQueries({ queryKey: ['inbox-filter'] })
@@ -1129,7 +1129,7 @@ function App() {
     retry: 1,
     refetchInterval: (query) => (query.state.data === null ? false : 4000),
   })
-  if (isError)
+  if (isError && !data)
     return (
       <div className="blank">
         Desk unavailable
@@ -1139,7 +1139,17 @@ function App() {
         <button onClick={() => refetch()}>Retry</button>
       </div>
     )
-  return data === null ? <Login /> : <Workspace data={data} />
+  return data === null ? <Login /> : (
+    <>
+      {isError && (
+        <div role="alert" className="refresh-warning">
+          Refresh interrupted. Showing the last available information.{' '}
+          <button onClick={() => refetch()}>Retry refresh</button>
+        </div>
+      )}
+      <Workspace data={data} />
+    </>
+  )
 }
 export function mount() {
   createRoot(document.getElementById('root')!).render(

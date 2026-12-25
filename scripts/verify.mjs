@@ -122,7 +122,6 @@ try {
       'tests/dashboard.spec.ts',
       'tests/review.spec.ts',
       'tests/shadow.spec.ts',
-      'tests/zz-setup.spec.ts',
       '--output=test-results/core',
     ],
     { env, stdio: 'inherit' },

@@ -1,6 +1,24 @@
 services:
+  keys:
+    command: ["sh", "-ec", "chown 1000:1000 /test-connections /test-meta /test-whatsapp && chmod 700 /test-connections /test-meta /test-whatsapp && exec node /keys.mjs"]
+    volumes:
+      - test-connections:/test-connections
+      - test-meta:/test-meta
+      - test-whatsapp:/test-whatsapp
   api:
+    volumes:
+      - test-connections:/connections
+      - test-meta:/connections/meta
+      - test-whatsapp:/connections/whatsapp
     command: ["--import", "./tests/instagram-fixture.mjs", "apps/api/server.ts"]
     environment:
       PILOT_TEST_PROJECT: ${COMPOSE_PROJECT_NAME}
       TEST_PROJECT: ${COMPOSE_PROJECT_NAME}
+  meta-test:
+    volumes:
+      - test-meta:/settings:ro
+      - test-whatsapp:/whatsapp:ro
+volumes:
+  test-connections:
+  test-meta:
+  test-whatsapp:

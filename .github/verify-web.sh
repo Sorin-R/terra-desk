@@ -5,10 +5,13 @@ set -euo pipefail
 unset COMPOSE_FILE
 export DESK_CONNECTIONS_HOME="$(mktemp -d "$RUNNER_TEMP/desk-web-XXXXXXXX")"
 export COMPOSE_PROFILES=reply-test
-for kind in forms chat; do
+for kind in forms chat setup; do
   export COMPOSE_PROJECT_NAME="terra-test-$kind-$(openssl rand -hex 4)"
   export PILOT_TEST_PROJECT="$COMPOSE_PROJECT_NAME"
-  if [[ "$kind" == forms ]]; then
+  if [[ "$kind" == setup ]]; then
+    export DESK_PORT=14311 DB_PORT=15433 MAILPIT_PORT=18311
+    spec=tests/zz-setup.spec.ts
+  elif [[ "$kind" == forms ]]; then
     export DESK_PORT=14337 DB_PORT=15437 MAILPIT_PORT=18337
     spec=tests/forms.spec.ts
   else
