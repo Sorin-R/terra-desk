@@ -16,7 +16,7 @@ test('Selected IMAP shadow pilot, 20 synthetic reviews and ambiguous submission 
       process.env.MAILPIT_PORT !== '18311',
     'Disposable project only',
   )
-  test.setTimeout(150000)
+  test.setTimeout(215000)
   const docker = (...args: string[]) =>
     execFileSync('docker', ['compose', 'exec', '-T', ...args], { encoding: 'utf8' }).trim()
   const sql = (stmt: string) =>
@@ -27,9 +27,22 @@ test('Selected IMAP shadow pilot, 20 synthetic reviews and ambiguous submission 
       data,
       headers: { origin: baseURL!, 'x-desk': '1', 'idempotency-key': randomUUID() },
     })
-  const report = async (): Promise<PilotReport> => (await page.request.get('/v1/pilot')).json()
-  const review = async (id: string): Promise<Review> =>
-    (await page.request.get('/v1/cases/' + id)).json()
+  // The preceding browser tests share this disposable API's per-IP request window.
+  // Reserve a new window for the 20 reviews, without relaxing the server limit.
+  const probe = await request.get('/health')
+  const left = Number(probe.headers()['x-ratelimit-remaining'])
+  const reset = Number(probe.headers()['x-ratelimit-reset'])
+  if (left < 160 && reset > 0 && reset <= 60) {
+    console.log('Waiting for the shared request window to reset', { left, reset })
+    await new Promise((resolve) => setTimeout(resolve, reset * 1000 + 250))
+  }
+  const read = async <T>(url: string): Promise<T> => {
+    const result = await page.request.get(url)
+    await expect(result).toBeOK()
+    return result.json()
+  }
+  const report = () => read<PilotReport>('/v1/pilot')
+  const review = (id: string) => read<Review>('/v1/cases/' + id)
   const inbox = async () => (await request.get('http://127.0.0.1:18311/api/v1/messages')).json()
   const before = (await inbox()).total
   await page.goto('/')
