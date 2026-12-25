@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Sourced in the disposable release project after the owner has been provisioned.
+for unit in infra/systemd/terra-desk-{backup,monitor}.service; do
+  grep -qx 'Environment=HOME=/root' "$unit"
+done
 source scripts/live-ops.sh
 (
   export DESK_PRIVATE="$work/test-private" DESK_DOMAIN=desk.example.test

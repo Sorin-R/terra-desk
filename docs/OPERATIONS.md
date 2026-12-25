@@ -1,6 +1,6 @@
 # Encrypted backups and monitoring for a live Linux installation
 
-These optional systemd units are for the six-service live configuration with an HTTPS owner, running Docker as root on a dedicated Linux host. The default trial is separate. For the trial, follow the [VPS instructions](VPS.md). The example units expect a private checkout in `/opt/terra-desk`. Adjust the working directory, service account, domain, provider settings and service list for your own deployment. The service must have the same home and Compose settings as your live installation. Store secrets outside Git.
+These optional systemd units are for the six-service live configuration with an HTTPS owner, running Docker as root on a dedicated Linux host. The default trial is separate. For the trial, follow the [VPS instructions](VPS.md). The example units expect a private checkout in `/opt/terra-desk`. Adjust the working directory, service account, HOME, domain, provider settings and service list for your own deployment. The service must have the same home and Compose settings as your live installation. Store secrets outside Git.
 
 ## Before enabling the timers
 
