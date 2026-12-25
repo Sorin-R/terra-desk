@@ -1,3 +1,4 @@
+import { waitForBudget } from './request-budget.ts'
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 
@@ -243,6 +244,7 @@ test('WhatsApp number setup, isolated webhook, conversation and approved Cloud A
     .fill(compose('exec', '-T', 'api', 'node', '--import', 'tsx', 'apps/api/issue.ts'))
   await button('Open desk').click()
   await expect(button('Account')).toBeVisible()
+  await waitForBudget(page, 145)
   sql("UPDATE sessions SET authenticated_at=now()-interval '2 days'")
   await button('WhatsApp').click()
   await page.locator('#WHATSAPP_BUSINESS_ID').fill('3002')
@@ -330,6 +332,8 @@ test('WhatsApp number setup, isolated webhook, conversation and approved Cloud A
       "SELECT count(*) FROM meta_reply m JOIN shadow_enquiries e ON e.id=m.enquiry WHERE e.channel='whatsapp'",
     ),
   ).toBe('2')
+
+  await waitForBudget(page)
 
   // Exercise the real signed ingress, owner decisions and both layouts using only synthetic contacts.
   page.on('dialog', (d) => d.accept())
