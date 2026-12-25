@@ -34,6 +34,7 @@ jobs:
       - run: npm run lint && npm run typecheck
       - run: npm test
       - run: npm run build && npx --no-install vite build terra-forms --base=/forms/
+      - run: bash tests/install-check.sh
       - run: for script in scripts/*.sh .github/*.sh; do bash -n "$script"; done
   integration:
     needs: checks

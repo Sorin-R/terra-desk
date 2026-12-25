@@ -1,6 +1,6 @@
-# Upgrade Terra Desk from v0.2.1 to v0.3.0
+# Upgrade Terra Desk from v0.3.0 to v0.3.1
 
-Migration 0025 adds the `desk_setup` table for encrypted profiles and wizard progress. No setup is required to keep using the inbox. The tested starting point is v0.2.1. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.2.1/docs/UPGRADE.md) first. Rebuilding the application will briefly interrupt access. Stop if your current installation differs from these examples. A custom installation needs its own configuration and rollback plan.
+This release has no database schema changes. The tested starting point is v0.3.0. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.3.0/docs/UPGRADE.md) first. Rebuilding briefly interrupts access. Keep a rollback plan for your own installation.
 
 ## Before you begin
 
@@ -15,8 +15,8 @@ These examples use `terra-desk-local-trial`. If your original trial used `terra-
 From the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.3.0
-git switch --detach v0.3.0
+git fetch origin tag v0.3.1
+git switch --detach v0.3.1
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```

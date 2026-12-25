@@ -6,13 +6,15 @@ The server scripts retain their original Docker project names and configuration 
 
 ## 1. Prepare a clean server
 
+The install command automatically checks Docker, Compose, port 14320, available storage and Docker network allocation. After cloning, run `bash scripts/vps.sh check-install` to check separately. This may pull the pinned Node image, run a temporary container and allocate temporary networks. Keep at least 5 GiB free for Docker. An existing trial can reuse its own port and networks. This is separate from the live preparation preflight.
+
 Use Bash, Git, Docker Engine and a current Docker Compose plugin with support for `!override` and `!reset`. The installing user needs Docker access. Keep using this same account for future commands. Check that TCP port 14320 on loopback and the Docker project name `terra-desk-community-trial` are unused. Use a dedicated server or VM if another copy is already installed.
 
 ```sh
 docker compose version
 docker compose ls -a
 ss -ltn 'sport = :14320'
-git clone --branch v0.3.0 https://github.com/Sorin-R/terra-desk.git
+git clone --branch v0.3.1 https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
 ```
 

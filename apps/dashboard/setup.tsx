@@ -635,7 +635,7 @@ function Wizard({
                 <button onClick={recover}>Password recovery</button>
               )}
               <a
-                href="https://github.com/Sorin-R/terra-desk/blob/v0.3.0/docs/OPERATIONS.md"
+                href="https://github.com/Sorin-R/terra-desk/blob/v0.3.1/docs/OPERATIONS.md"
                 target="_blank"
                 rel="noreferrer"
               >

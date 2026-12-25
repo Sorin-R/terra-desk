@@ -17,9 +17,7 @@ if [[ -f "$domain_file" ]]; then DESK_DOMAIN=$(< "$domain_file"); fi
 [[ "$DESK_DOMAIN" =~ ^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}$ ]] || { echo 'Invalid desk domain'; exit 1; }
 export MSYS_NO_PATHCONV=1
 unset COMPOSE_PROFILES COMPOSE_FILE COMPOSE_PROJECT_NAME PILOT_TEST_PROJECT MESSENGER_APP_ID LOCALAPPDATA DESK_CONNECTIONS_HOME
-command -v docker >/dev/null || { echo 'Install Docker Engine and Docker Compose first.' >&2; exit 1; }
-docker compose version >/dev/null
-docker info --format '{{.ServerVersion}}' >/dev/null
+source scripts/install-check.sh
 marker="$HOME/.config/terra-desk-community/trial-https"
 stage="$HOME/.config/terra-desk-community/preparing"
 overlay=()
@@ -29,7 +27,7 @@ if [[ -f "$marker" ]]; then extra=(-f compose.https.yaml); fi
 dc() {
   docker compose --project-name terra-desk-community-trial --env-file scripts/trial.env -f compose.yaml -f compose.trial.yaml "${overlay[@]}" "${extra[@]}" "$@"
 }
-dc config --quiet || { echo 'A current Docker Compose with !override support is required.' >&2; exit 1; }
+desk_engine >/dev/null
 mode() { dc exec -T api node --import tsx apps/api/owner.ts status; }
 check() {
   local expected_stage=trial
@@ -103,7 +101,9 @@ case "${1:-install}" in
     rm -f -- "$stage"
     check
     ;;
+  check-install) desk_install_checks terra-desk-community-trial existing ;;
   install)
+    desk_install_checks terra-desk-community-trial existing
     if [[ -f "$stage" ]]; then prepare; exit 0; fi
     dc up -d --build --wait --wait-timeout 240 api worker qualifier dispatcher intake
     dc run --rm --no-deps -T sample-inbox
@@ -139,5 +139,5 @@ case "${1:-install}" in
     ;;
   status) dc ps; check ;;
   stop) dc stop ;;
-  *) echo 'Usage: bash scripts/vps.sh [install|login|owner|publish|unpublish|reset-owner|preflight|backup-check|prepare|resume-trial|status|stop]' >&2; exit 2 ;;
+  *) echo 'Usage: bash scripts/vps.sh [check-install|install|login|owner|publish|unpublish|reset-owner|preflight|backup-check|prepare|resume-trial|status|stop]' >&2; exit 2 ;;
 esac
