@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
+import { waitForBudget } from './request-budget.ts'
 
 async function preview(page: Page, mode: 'trial' | 'live' | 'prepare', healthy = true) {
+  // The real trial serves dashboard assets under the same limit as API requests.
+  test.setTimeout(110000)
+  await waitForBudget(page, 65, '/')
   const writes: string[] = []
   let saved = {
     name: 'Workshop',
