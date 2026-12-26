@@ -1,3 +1,4 @@
+import { opportunityPrompt, opportunitySkill } from './upwork.ts'
 import { z } from 'zod'
 import {
   verdict,
@@ -138,14 +139,32 @@ export async function analyse(
   input: string,
   examples: Example[],
   key: string,
+  upwork = false,
 ) {
   if (!settings.consent || settings.modes[channel] === 'off' || !key) throw Error('Disabled')
   const context = instructions(settings, channel, examples)
   const text = mask(input).slice(0, 3800)
-  const output = await structured(key, 'message_analysis', verdict, context.prompt, {
-    incoming: text,
-  })
+  const output = await structured(
+    key,
+    'message_analysis',
+    verdict,
+    upwork ? context.prompt + '\n' + opportunityPrompt : context.prompt,
+    {
+      incoming: text,
+    },
+  )
   const assessment = assess(output.data, text, context, output.tokens)
+  if (upwork) {
+    assessment.skills.push(opportunitySkill)
+    if (
+      !output.data.budget.trim() ||
+      !text.toLowerCase().includes(output.data.budget.toLowerCase().trim())
+    ) {
+      assessment.budget = ''
+      assessment.score -= assessment.points.Budget ?? 0
+      assessment.points.Budget = 0
+    }
+  }
   return { ...assessment, cost: output.cost }
 }
 const usageSchema = z

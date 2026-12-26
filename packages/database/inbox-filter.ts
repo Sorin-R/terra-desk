@@ -1,3 +1,4 @@
+import { isUpwork } from '../workflows/upwork.ts'
 import type { Pool, PoolClient } from 'pg'
 import { socialRecipient, type ShadowContent, type SocialMessage } from '../contracts/shadow.ts'
 import type { ContactDecision, FilterChannel } from '../contracts/inbox-filter.ts'
@@ -127,6 +128,7 @@ export async function saveIncoming(
   },
 ) {
   const { id, key, folder, validity, uid, received, due, content, thread } = row
+  const upwork = plan.channel === 'email' && isUpwork(row.account ?? 'email', content.source.email)
   const values = [
     id,
     key,
@@ -135,7 +137,7 @@ export async function saveIncoming(
     uid,
     received,
     due,
-    content.route === 'lead' || content.route === 'social',
+    !upwork && (content.route === 'lead' || content.route === 'social'),
     seal(content, id),
     plan.channel,
     !!content.draft,
@@ -146,15 +148,15 @@ export async function saveIncoming(
     plan.channel === 'quote' && websiteChat(content.source.subject, row.account ?? 'email')
   if (plan.reason && !chat) {
     await db.query(
-      `INSERT INTO filter_pending(id,fingerprint,folder,validity,uid,received,due,eligible,payload,channel,has_draft,conversation,account,identities,reason,expires)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now()+CASE WHEN $10='whatsapp' THEN interval '7 days' ELSE interval '12 months' END)`,
-      [...values, plan.keys, plan.reason],
+      `INSERT INTO filter_pending(id,fingerprint,folder,validity,uid,received,due,eligible,payload,channel,has_draft,conversation,account,identities,reason,is_upwork,expires)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,now()+CASE WHEN $10='whatsapp' THEN interval '7 days' ELSE interval '12 months' END)`,
+      [...values, plan.keys, plan.reason, upwork],
     )
   } else {
     await db.query(
-      `INSERT INTO shadow_enquiries(id,fingerprint,folder,validity,uid,received,due,eligible,payload,channel,has_draft,conversation,account,captured,chat_result)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,clock_timestamp(),$14) ON CONFLICT DO NOTHING`,
-      [...values, chat ? seal(chatLead(), 'agent:' + id) : null],
+      `INSERT INTO shadow_enquiries(id,fingerprint,folder,validity,uid,received,due,eligible,payload,channel,has_draft,conversation,account,captured,chat_result,is_upwork)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,clock_timestamp(),$14,$15) ON CONFLICT DO NOTHING`,
+      [...values, chat ? seal(chatLead(), 'agent:' + id) : null, upwork],
     )
   }
 }

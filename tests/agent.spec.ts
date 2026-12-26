@@ -57,7 +57,14 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
       subject: 'Test enquiry ' + n,
       details,
       name: 'Fixture',
-      email: n === 9 || n === 1 || n === 15 ? 'buyer@example.test' : 'other' + n + '@example.test',
+      email:
+        n === 901
+          ? 'donotreply@upwork.com'
+          : n === 902
+            ? 'upwork@t.upwork.com'
+            : n === 9 || n === 1 || n === 15
+              ? 'buyer@example.test'
+              : 'other' + n + '@example.test',
       messageId: '<sale-' + n + '@example.test>',
       flags: [],
     }
@@ -77,6 +84,7 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
     )
     return id
   }
+  expect((await request.get(url + 'upwork')).status()).toBe(401)
   expect((await request.get(url + 'settings')).status()).toBe(401)
   sql(
     "INSERT INTO shadow_watch(status,scope,folder,last_ok) VALUES('online','folder','INBOX',now())",
@@ -386,6 +394,7 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
     'shadow?scope=main',
     'shadow?scope=email',
     'shadow/' + previous,
+    'agent/upwork',
     'agent/messages/' + previous,
     'agent/sales/' + previous,
     'agent/settings?business=main',
@@ -618,4 +627,41 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
   await expect(page.getByLabel('Active business')).toHaveValue('main')
   await expect(page.locator('.inbox-health')).toContainText('hello@studio.test')
   await expect(page.locator('.ledger')).not.toContainText('Studio enquiries')
+  active = 'main'
+  const upwork = await page.request.get(url + 'upwork')
+  expect(upwork.status()).toBe(200)
+  expect(upwork.headers()['cache-control']).toContain('no-store')
+  expect((await page.request.get(url + 'upwork?view=invalid')).status()).toBe(400)
+  expect((await upwork.json()).counts.all).toBe(0)
+  const admitted = seed(901, 'email')
+  const upHeld = seed(902, 'email', true)
+  const prefs = await get('settings')
+  prefs.config.modes.email = 'shadow'
+  expect((await post('settings', { config: prefs.config, revision: prefs.revision })).ok()).toBe(
+    true,
+  )
+  const index = () =>
+    compose('exec', '-T', 'api', 'node', '--import', 'tsx', 'scripts/upwork-history.ts', 'index')
+  expect(index()).toContain('marked: 2')
+  expect(index()).toContain('marked: 0')
+  await expect.poll(async () => (await get('upwork')).counts.qualified, { timeout: 30000 }).toBe(2)
+  const offers = await get('upwork?view=qualified')
+  expect(offers.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: admitted,
+        held: false,
+        skills: expect.arrayContaining(['Upwork opportunity fit']),
+      }),
+      expect.objectContaining({ id: upHeld, held: true }),
+    ]),
+  )
+  expect(sql("SELECT filter_admit('" + upHeld + "')")).toBe('t')
+  expect((await get('upwork')).counts.all).toBe(2)
+  expect((await get('upwork')).items.every((m: { held: boolean }) => !m.held)).toBe(true)
+  expect(
+    sql(
+      "SELECT count(*) FROM inbox_delivery WHERE enquiry IN ('" + upHeld + "','" + admitted + "')",
+    ),
+  ).toBe('0')
 })

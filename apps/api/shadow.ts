@@ -241,7 +241,7 @@ export function shadowRoutes(app: FastifyInstance) {
       LEFT JOIN (SELECT enquiry,min(recorded) FILTER (WHERE action='manual') responded,
         bool_or(action='corrected') edited FROM shadow_reviews GROUP BY enquiry) r ON r.enquiry=e.id
       -- Keep an individual qualified DM discoverable after a later follow-up.
-      WHERE (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
+      WHERE NOT e.is_upwork AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
     ), filtered AS (
       SELECT *, ($1='all' OR channel=$1) matches_channel,
         CASE $2 WHEN 'archived' THEN archived ELSE NOT archived AND

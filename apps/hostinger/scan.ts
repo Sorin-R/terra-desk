@@ -1,4 +1,5 @@
-import type { ImapFlow, MessageEnvelopeObject } from 'imapflow'
+import { isUpwork, upworkSource } from '../../packages/workflows/upwork.ts'
+import type { FetchMessageObject, ImapFlow, MessageEnvelopeObject } from 'imapflow'
 import { randomUUID } from 'node:crypto'
 import {
   liveFolder,
@@ -77,6 +78,21 @@ export async function analyse(
     details: sanitise(info.details),
     flags: info.flags,
   }
+  if (isUpwork(account, clean.email)) {
+    if (info.flags.includes('Verify sender') || (envelope?.from && envelope.from.length !== 1))
+      return {
+        source: { ...clean, email: '' },
+        route: 'manual',
+        brief: 'Verify the sender in your mailbox.',
+        draft: '',
+      }
+    return {
+      source: upworkSource(clean),
+      route: 'manual',
+      brief: 'Check the opportunity in Upwork.',
+      draft: '',
+    }
+  }
   if (quoteForm) return quoteMail(info, clean, chat)
   if (!info.details || info.details === 'No readable text')
     return { source: clean, route: 'manual', brief: 'Check the original message.', draft: '' }
@@ -139,57 +155,11 @@ export async function scan(client: ImapFlow, config: ShadowConfig, account = 'em
   )
     return 'folder_changed'
   const last = box.uidNext - 1
-  const query = {
-    envelope: true,
-    uid: true,
-    size: true,
-    internalDate: true,
-    source: { start: 0, maxLength: limit + 1 },
-  }
   for (let from = Number(pos.through_uid) + 1; from <= last; from += 25) {
     const until = Math.min(last, from + 24)
-    for await (const item of client.fetch(from + ':' + until, query, { uid: true })) {
+    for await (const item of client.fetch(from + ':' + until, scanQuery, { uid: true })) {
       if (item.uid < from || item.uid > until) continue
-      const received = item.internalDate ? new Date(item.internalDate) : new Date()
-      const { due } = deadline(received)
-      const raw = fetchedSource(item, limit)
-      if (ownNotification(raw, account)) continue
-      const large = (item.size ?? raw.length) > limit
-      const content = await analyse(large ? undefined : raw, item.envelope, account)
-      if (account !== 'email') content.draft = ''
-      const id = randomUUID()
-      const key = fingerprint(
-        large || !raw.length
-          ? [folder, validity, item.uid].join(':')
-          : (account === 'email' ? '' : account + ':') + raw.toString('base64'),
-      )
-      await transaction(async (db) => {
-        await lockFilters(db)
-        const channel = content.quoteForm ? 'quote' : 'email'
-        const { keys } = senderFor(content, account)
-        const text = content.source.subject + ' ' + content.source.details
-        const plan = await routeMessage(
-          db,
-          channel,
-          keys,
-          text,
-          key,
-          (!!content.quoteForm && !content.customer) || large || !keys.length,
-          account,
-        )
-        if (plan)
-          await saveIncoming(db, plan, {
-            id,
-            account,
-            key,
-            folder,
-            validity,
-            uid: item.uid,
-            received,
-            due,
-            content,
-          })
-      })
+      await captureMail(item, account, folder, validity)
     }
     await pool.query(
       "UPDATE shadow_positions SET through_uid=greatest(through_uid,$2) WHERE folder=$1 AND scope='folder'",
@@ -197,4 +167,97 @@ export async function scan(client: ImapFlow, config: ShadowConfig, account = 'em
     )
   }
   return 'online'
+}
+
+// Explicit operator action. Never change shadow_positions or fetch old non-Upwork bodies.
+export async function importUpwork(client: ImapFlow, config: ShadowConfig) {
+  const { validity, baseline } = shadowConfig.parse(config)
+  const box = await client.mailboxOpen(liveFolder, { readOnly: true })
+  if (!box.readOnly || box.path !== liveFolder || String(box.uidValidity) !== validity)
+    throw Error('Mailbox identity changed')
+  if (!baseline) return 0
+  const ids = await client.search({ from: 'upwork', uid: '1:' + baseline }, { uid: true })
+  if (!ids || !ids.length) return 0
+  let added = 0
+  for (let i = 0; i < ids.length; i += 50) {
+    const matches: number[] = []
+    for await (const item of client.fetch(
+      ids.slice(i, i + 50),
+      { uid: true, envelope: true },
+      { uid: true },
+    )) {
+      const sender = item.envelope?.from
+      if (
+        item.uid <= baseline &&
+        sender?.length === 1 &&
+        isUpwork('email', sender[0]?.address ?? '') &&
+        item.envelope?.to?.some((v) => v.address?.toLowerCase() === mailbox)
+      )
+        matches.push(item.uid)
+    }
+    if (!matches.length) continue
+    for await (const item of client.fetch(matches, scanQuery, { uid: true })) {
+      if (!matches.includes(item.uid)) continue
+      if (await captureMail(item, 'email', mailbox + '/' + liveFolder, validity, true)) added++
+    }
+  }
+  return added
+}
+const scanQuery = {
+  envelope: true,
+  uid: true,
+  size: true,
+  internalDate: true,
+  source: { start: 0, maxLength: limit + 1 },
+}
+
+async function captureMail(
+  item: FetchMessageObject,
+  account: string,
+  folder: string,
+  validity: string,
+  history = false,
+) {
+  const received = item.internalDate ? new Date(item.internalDate) : new Date()
+  const { due } = deadline(received)
+  const raw = fetchedSource(item, limit)
+  if (ownNotification(raw, account)) return false
+  const large = (item.size ?? raw.length) > limit
+  const content = await analyse(large ? undefined : raw, item.envelope, account)
+  if (history && !isUpwork(account, content.source.email)) return false
+  if (account !== 'email') content.draft = ''
+  const id = randomUUID()
+  const key = fingerprint(
+    large || !raw.length
+      ? [folder, validity, item.uid].join(':')
+      : (account === 'email' ? '' : account + ':') + raw.toString('base64'),
+  )
+  return transaction(async (db) => {
+    await lockFilters(db)
+    const channel = content.quoteForm ? 'quote' : 'email'
+    const { keys } = senderFor(content, account)
+    const text = content.source.subject + ' ' + content.source.details
+    const plan = await routeMessage(
+      db,
+      channel,
+      keys,
+      text,
+      key,
+      (!!content.quoteForm && !content.customer) || large || !keys.length,
+      account,
+    )
+    if (!plan) return false
+    await saveIncoming(db, plan, {
+      id,
+      account,
+      key,
+      folder,
+      validity,
+      uid: item.uid,
+      received,
+      due,
+      content,
+    })
+    return true
+  })
 }

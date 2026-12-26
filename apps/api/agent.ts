@@ -20,6 +20,7 @@ import {
 import type { MessageChannel } from '../../packages/contracts/shadow.ts'
 import { initial } from '../../packages/contracts/library.ts'
 import { analyse, messageText, model, mask } from '../../packages/workflows/agent.ts'
+import { isUpwork, opportunityText } from '../../packages/workflows/upwork.ts'
 import { chatLead } from '../../packages/workflows/quote-mail.ts'
 export function apiKey(business: string) {
   return readSettings(connectionRoot('/connections', business) + '/openai').OPENAI_API_KEY ?? ''
@@ -128,7 +129,7 @@ async function processNext() {
   try {
     const {
       rows: [row],
-    } = await pool.query('SELECT payload,chat FROM ' + sources + ' s WHERE id=$1', [id])
+    } = await pool.query('SELECT payload,chat,account FROM ' + sources + ' s WHERE id=$1', [id])
     const business = row ? await businessFor(id) : 'main'
     const settings = await current(pool, false, business)
     const enabled = settings.config.consent && settings.config.modes[channel] !== 'off'
@@ -151,12 +152,15 @@ async function processNext() {
       )
       return true
     }
+    const mail: import('../../packages/contracts/shadow.ts').ShadowContent = open(row.payload, id)
+    const upwork = channel === 'email' && isUpwork(row.account, mail.source.email)
     const assessed = await analyse(
       settings.config,
       channel,
-      messageText(open(row.payload, id)),
+      upwork ? opportunityText(mail.source) : messageText(mail),
       await examples(business, channel, settings.config),
       key,
+      upwork,
     )
     const result = row.chat ? chatLead(assessed) : assessed
     const sorted =
