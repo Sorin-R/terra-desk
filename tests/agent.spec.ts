@@ -658,6 +658,11 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
   )
   expect(sql("SELECT filter_admit('" + upHeld + "')")).toBe('t')
   expect((await get('upwork')).counts.all).toBe(2)
+  const combined=await (await page.request.get('/v1/shadow')).json()
+  expect(combined.receivedByChannel.upwork.retained).toBe(2)
+  expect(combined.entries.filter((v:{upwork:boolean})=>v.upwork)).toHaveLength(2)
+  const ordinary=await (await page.request.get('/v1/shadow?channel=email')).json()
+  expect(ordinary.entries.some((v:{upwork:boolean})=>v.upwork)).toBe(false)
   expect((await get('upwork')).items.every((m: { held: boolean }) => !m.held)).toBe(true)
   expect(
     sql(

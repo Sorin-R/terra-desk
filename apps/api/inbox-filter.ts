@@ -226,16 +226,17 @@ export function inboxFilterRoutes(app: FastifyInstance) {
   app.get(path + '/review', async (req): Promise<ChannelReview> => {
     const channel = channelOf(req.params)
     const business = businessOf(req)
-    const { page, scope } =
+    const { page, scope, ordinary } =
       z
         .strictObject({
           scope: z.string().max(40).default(business),
+          ordinary: z.literal('1').optional(),
           page: z.coerce.number().int().min(1).max(100000).default(1),
         })
         .safeParse(req.query).data ?? fail('Invalid review page.', 400)
     const { rows } = await pool.query(
-      `SELECT (SELECT label FROM desk_accounts WHERE id=filter_pending.account) AS label,id,payload,reason,received,expires,count(*) OVER() AS total FROM filter_pending WHERE channel=$2 AND expires>now() AND (account IN (SELECT id FROM desk_accounts WHERE id=$3 OR business=$3)) ORDER BY captured DESC,id LIMIT 20 OFFSET $1`,
-      [(page - 1) * 20, channel, scope],
+      `SELECT (SELECT label FROM desk_accounts WHERE id=filter_pending.account) AS label,id,payload,reason,received,expires,count(*) OVER() AS total FROM filter_pending WHERE channel=$2 AND expires>now() AND (NOT $4::boolean OR NOT is_upwork) AND (account IN (SELECT id FROM desk_accounts WHERE id=$3 OR business=$3)) ORDER BY captured DESC,id LIMIT 20 OFFSET $1`,
+      [(page - 1) * 20, channel, scope, channel === 'email' && ordinary === '1'],
     )
     return {
       total: Number(rows[0]?.total ?? 0),

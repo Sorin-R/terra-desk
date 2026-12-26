@@ -72,12 +72,35 @@ test('Upwork filters, assessments, refresh, privacy and small screens', async ({
       '/v1/agent/accounts': { businesses: [{ id: 'main', name: 'Example Studio' }], accounts: [] },
       '/v1/agent/sales': { deals: [], today: '2026-12-25' },
       '/v1/connections': [],
+      '/v1/shadow': {
+        online: true,
+        status: 'online',
+        entries: [],
+        total: 0,
+        qualified: 1,
+        pendingByChannel: { email: 2, upwork: 1 },
+        receivedByChannel: {
+          email: { retained: 3 },
+          upwork: { retained: 2 },
+          quote: { retained: 1 },
+        },
+      },
+      '/v1/mail': [],
+      '/v1/inbox-filter/email/review': { items: [], total: 0 },
     }
     return r.fulfill({ headers: { 'x-desk-stage': 'live' }, json: fixtures[url.pathname] ?? null })
   })
-  await page.goto('/#settings')
-  await page.getByRole('button', { name: 'Upwork', exact: true }).click()
-  await expect(page).toHaveURL(/#upwork$/)
+  await page.goto('/#hostinger')
+  const cards = page.getByRole('region', { name: 'Messages received', exact: true })
+  const card = (name: string) => cards.getByRole('button', { name, exact: true })
+  await expect(page.locator('.tabs')).not.toContainText('Upwork')
+  await expect(card('All messages').locator('strong')).toHaveText('6')
+  await expect(card('Email')).toContainText('1 to review')
+  await expect(card('Upwork').locator('strong')).toHaveText('2')
+  await expect(cards.locator('button[data-source=email]+button[data-source=upwork]')).toHaveCount(1)
+  await card('Upwork').click()
+  await expect(card('Upwork')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/#hostinger$/)
   const tab = page.getByRole('region', { name: 'Upwork mail' })
   await expect(tab.getByText(other.subject)).toBeVisible()
   await tab.getByRole('button', { name: /Qualified 1/ }).click()
@@ -89,6 +112,16 @@ test('Upwork filters, assessments, refresh, privacy and small screens', async ({
   for (const width of [1400, 1150, 1024, 820, 375]) {
     await page.setViewportSize({ width, height: 860 })
     await expect
+      .poll(() =>
+        cards
+          .locator('.inbox-sources button')
+          .evaluateAll(
+            (items) =>
+              items.length === 9 && items.every((el) => el.scrollWidth <= el.clientWidth + 1),
+          ),
+      )
+      .toBe(true)
+    await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
       .toBe(true)
   }
@@ -99,7 +132,10 @@ test('Upwork filters, assessments, refresh, privacy and small screens', async ({
   await expect(tab.getByRole('alert')).toBeVisible()
   await expect(tab).not.toContainText('private failure')
   failed = false
-  await page.reload()
+  await card('Email').click()
+  await expect(tab).toHaveCount(0)
+  await expect(card('Email')).toHaveAttribute('aria-pressed', 'true')
+  await card('Upwork').click()
   await expect(tab.getByText(sample.subject)).toBeVisible()
   await expect(tab).toContainText('Held by inbox filter')
   expect(writes).toEqual([])

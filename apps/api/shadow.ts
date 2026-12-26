@@ -26,9 +26,9 @@ async function receivedByChannel(scope: string) {
   const { rows } = await pool.query(
     `
    WITH arrivals AS (
-     SELECT CASE WHEN chat_result IS NOT NULL THEN 'chat' ELSE coalesce(channel,'email') END AS channel, received,account FROM shadow_enquiries
+     SELECT CASE WHEN is_upwork THEN 'upwork' WHEN chat_result IS NOT NULL THEN 'chat' ELSE coalesce(channel,'email') END AS channel, received,account FROM shadow_enquiries
      UNION ALL
-     SELECT channel,received,account FROM filter_pending WHERE expires>now()
+     SELECT CASE WHEN is_upwork THEN 'upwork' ELSE channel END,received,account FROM filter_pending WHERE expires>now()
    ), local_day AS (SELECT (now() AT TIME ZONE 'Europe/London')::date AS today)
    SELECT channel, count(*)::int AS retained,
      count(*) FILTER(WHERE received >= (today::timestamp AT TIME ZONE 'Europe/London'))::int AS today,
@@ -232,7 +232,7 @@ export function shadowRoutes(app: FastifyInstance) {
     const primary = businessOf(req) === 'main'
     if (primary && !vps && !watch && !meta.length) return null
     const inbox = `WITH messages AS (
-      SELECT (SELECT label FROM desk_accounts WHERE id=e.account) AS "accountLabel",a.category classification,coalesce(a.sorted,false) sorted,e.id,e.received,e.captured,e.due,e.eligible,e.priority,e.archived,e.read_at IS NULL unread,
+      SELECT (SELECT label FROM desk_accounts WHERE id=e.account) AS "accountLabel",a.category classification,coalesce(a.sorted,false) sorted,e.is_upwork AS upwork,e.id,e.received,e.captured,e.due,e.eligible,e.priority,e.archived,e.read_at IS NULL unread,
       CASE WHEN e.chat_result IS NOT NULL THEN 'chat' ELSE coalesce(e.channel,'email') END channel, r.enquiry IS NOT NULL reviewed,p.state delivery,
       coalesce(r.responded,CASE WHEN p.state='accepted' THEN p.finished END) responded,
       (e.has_draft OR coalesce(r.edited,false)) AND p.state IS NULL AND r.responded IS NULL draft,
@@ -241,9 +241,9 @@ export function shadowRoutes(app: FastifyInstance) {
       LEFT JOIN (SELECT enquiry,min(recorded) FILTER (WHERE action='manual') responded,
         bool_or(action='corrected') edited FROM shadow_reviews GROUP BY enquiry) r ON r.enquiry=e.id
       -- Keep an individual qualified DM discoverable after a later follow-up.
-      WHERE NOT e.is_upwork AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
+      WHERE (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
     ), filtered AS (
-      SELECT *, ($1='all' OR channel=$1) matches_channel,
+      SELECT *, ($1='all' OR (channel=$1 AND NOT upwork)) matches_channel,
         CASE $2 WHEN 'archived' THEN archived ELSE NOT archived AND
         CASE $2 WHEN 'unread' THEN unread WHEN 'priority' THEN priority WHEN 'awaiting' THEN responded IS NULL AND delivery IS NULL
           WHEN 'drafts' THEN draft WHEN 'responded' THEN responded IS NOT NULL ELSE true END END matches_view
@@ -254,7 +254,11 @@ export function shadowRoutes(app: FastifyInstance) {
     } = await pool.query(
       inbox +
         ` SELECT
-      (SELECT json_object_agg(channel,n) FROM (SELECT channel,count(*)::int n FROM filter_pending WHERE expires>now() AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) GROUP BY channel) pending) AS pending_counts,
+      (SELECT json_object_agg(channel,n) FROM (
+        SELECT channel,count(*)::int n FROM filter_pending WHERE expires>now() AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) GROUP BY channel
+        UNION ALL
+        SELECT 'upwork',count(*)::int FROM filter_pending WHERE expires>now() AND is_upwork AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) HAVING count(*)>0
+      ) pending) AS pending_counts,
       (SELECT count(*)::int FROM agent_tasks a JOIN shadow_enquiries e USING(id)
        WHERE a.category='lead' AND NOT e.archived AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4))) AS qualified,
       count(*) FILTER(WHERE matches_channel AND matches_view)::int total,
@@ -262,7 +266,7 @@ export function shadowRoutes(app: FastifyInstance) {
       count(*) FILTER(WHERE eligible AND reviewed AND NOT archived)::int reviewed,
       count(*) FILTER(WHERE missed AND NOT archived)::int missed,
       count(*) FILTER(WHERE matches_view)::int "all",
-      count(*) FILTER(WHERE matches_view AND channel='email')::int email,
+      count(*) FILTER(WHERE matches_view AND channel='email' AND NOT upwork)::int email,
       count(*) FILTER(WHERE matches_view AND channel='quote')::int quote,
       count(*) FILTER(WHERE matches_view AND channel='chat')::int chat,
       count(*) FILTER(WHERE matches_view AND channel='messenger')::int messenger,

@@ -57,7 +57,6 @@ import { RecoveryDialog } from './recovery.tsx'
 import { displayPreference } from './theme.ts'
 
 // Keep login and the sample dashboard independent of the inbox and sales tools.
-const Upwork = React.lazy(() => import('./upwork.tsx'))
 const SystemHealth = React.lazy(() => import('./health.tsx'))
 const GuidedSetup = React.lazy(() => import('./setup.tsx'))
 const Accounts = React.lazy(async () => ({ default: (await import('./accounts.tsx')).Accounts }))
@@ -361,7 +360,7 @@ const links = [
   { name: 'Reports', Icon: ChartNoAxesColumn },
 ]
 const tabs = primaryBusiness
-  ? ['Overview', 'Enquiries', 'Upwork', 'Contacts', 'Sales', 'Reports', 'Skills']
+  ? ['Overview', 'Enquiries', 'Contacts', 'Sales', 'Reports', 'Skills']
   : ['Overview', 'Sales', 'Reports', 'Skills']
 const extra = primaryBusiness
   ? ['Pilot', 'Pipeline', 'Services', 'CRM', 'Usage', 'Settings']
@@ -371,7 +370,6 @@ const pageLinks = new Map([
   ['Settings', '#settings'],
   ['Guided setup', '#setup'],
   ['System Health', '#health'],
-  ['Upwork', '#upwork'],
   ['Hostinger', '#hostinger'],
   ['Reports', '#reports'],
   ['Skills', '#skills'],
@@ -379,12 +377,7 @@ const pageLinks = new Map([
 ])
 function linkedPage(shadow: boolean | undefined) {
   for (const [name, hash] of pageLinks) {
-    if (
-      hash === location.hash &&
-      (name !== 'Upwork' || (primaryBusiness && shadow)) &&
-      (name !== 'Hostinger' || shadow)
-    )
-      return name
+    if (hash === location.hash && (name !== 'Hostinger' || shadow)) return name
   }
 }
 function Workspace({ data }: { data: Today | undefined }) {
@@ -628,7 +621,7 @@ function Dashboard({
       <div className="workspace">
         <header>
           <div className="tabs">
-            {tabs.filter(t=>t!=='Upwork'||data.shadow).map((t) => (
+            {tabs.map((t) => (
               <button key={t} aria-current={t === page ? 'page' : undefined} onClick={() => go(t)}>
                 {t}
               </button>
@@ -712,7 +705,7 @@ function Dashboard({
                     <button onClick={() => location.assign('/forms/')}>
                       Terra Forms <ArrowUpRight />
                     </button>
-                    {[...(data.shadow ? ['Hostinger'] : []), ...tabs.filter(t=>t!=='Upwork'||data.shadow), ...extra].map((name) => (
+                    {[...(data.shadow ? ['Hostinger'] : []), ...tabs, ...extra].map((name) => (
                       <button key={name} onClick={() => go(name)}>
                         {name}
                         <ArrowUpRight />
@@ -877,7 +870,6 @@ function Dashboard({
             </div>
           )}
 
-          {primaryBusiness && data.shadow && page === 'Upwork' && <Upwork />}
           {page === 'Sales' && <SalesPage />}
           {data.shadow && ['CRM', 'Pipeline', 'Contacts'].includes(page) && (
             <div className="sales-banner">

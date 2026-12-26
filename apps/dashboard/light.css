@@ -257,6 +257,9 @@
   [data-source='all'] {
     --ink: #253f68;
   }
+  [data-source='upwork'] {
+    --ink: #246515;
+  }
   [data-source='email'] {
     --ink: #00618c;
   }

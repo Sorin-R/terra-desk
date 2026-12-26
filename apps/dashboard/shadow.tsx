@@ -322,12 +322,16 @@ function SocialStatus({
     </div>
   )
 }
+const Upwork = React.lazy(() => import('./upwork.tsx'))
+
 export function Hostinger({ report, samples }: { report: () => void; samples: () => void }) {
   const [current, select] = useState<ShadowSummary['entries'][number] | null>(null)
   const [page, setPage] = useState(1)
   const [channel, setChannel] = useState<InboxSource>('all')
   const directory = useDirectory()
   const [scope, filter] = useState('all')
+  const [upwork, showUpwork] = useState(false)
+  const canSeeUpwork = primaryBusiness && ['all','main','email'].includes(scope)
   const [category, setCategory] = useState('lead')
   const qualified = channel === 'all' && category === 'lead'
   const [view, setView] = useState<InboxView>('active')
@@ -423,7 +427,7 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
             </details>
           )}
         </div>
-        {!connectionsPaused && !current && (primaryBusiness || !!mailboxes?.length) && (
+        {!connectionsPaused && !current && !upwork && (primaryBusiness || !!mailboxes?.length) && (
           <button className="primary" onClick={() => compose(true)}>
             <PenLine />
             New email
@@ -445,25 +449,29 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
             value={scope}
             change={(v) => {
               filter(v)
+              showUpwork(false)
               setPage(1)
               setFilterView('')
             }}
           />
           <ChannelMetrics
             summary={data}
-            channel={qualified ? 'qualified' : channel}
+            showUpwork={canSeeUpwork}
+            channel={upwork ? 'upwork' : qualified ? 'qualified' : channel}
             report={report}
             choose={(c) => {
               setFilterView('')
+              showUpwork(c === 'upwork')
+              if (c === 'upwork') return
               setChannel(c === 'qualified' ? 'all' : c)
-              if (c === 'qualified' || qualified || c === 'all' || c === 'chat') {
+              if (upwork || c === 'qualified' || qualified || c === 'all' || c === 'chat') {
                 setCategory(c === 'qualified' ? 'lead' : 'all')
                 setView('active')
               }
               setPage(1)
             }}
           />
-          <section className="card unified">
+          {upwork && canSeeUpwork ? <Upwork/> : <section className="card unified">
             {primaryBusiness &&
               !connectionsPaused &&
               (channel === 'messenger' || channel === 'instagram' || channel === 'whatsapp') && (
@@ -545,8 +553,8 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
                 )}
               </>
             )}
-          </section>
-          {!filterView && (pages > 1 || page > 1) && (
+          </section>}
+          {!upwork && !filterView && (pages > 1 || page > 1) && (
             <div className="review-actions">
               <button disabled={page === 1} onClick={() => setPage(Math.min(pages, page - 1))}>
                 Newer
@@ -559,7 +567,7 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
               </button>
             </div>
           )}
-          {!filterView && !qualified && (
+          {!upwork && !filterView && !qualified && (
             <>
               <RecentEmails scope={scope} />
               {primaryBusiness &&
@@ -599,18 +607,19 @@ function MessageRow({
       : e.channel in socialNames
         ? 'Check in ' + channelLabels[e.channel]
         : 'Check in Hostinger'
-  const label = e.channel === 'quote' ? 'Quote Form' : channelLabels[e.channel]
+  const source = e.upwork ? 'upwork' : e.channel
+  const label = source === 'quote' ? 'Quote Form' : channelLabels[source]
   const [day, time] = date(e.received, 'short').split(', ')
   return (
     <button
-      data-source={e.channel}
+      data-source={source}
       id={'inbox-' + e.id}
       data-unread={!!e.unread}
       onClick={open}
       title={e.subject || 'No subject'}
     >
       <span className="row-origin">
-        <ChannelIcon channel={e.channel} />
+        <ChannelIcon channel={source} />
         {label}
       </span>
       <span className="row-copy">

@@ -297,15 +297,15 @@ export function FilterSettings() {
     </div>
   )
 }
-function ReviewQueue({ scope }: { scope: string }) {
+function ReviewQueue({ scope, ordinary }: { scope: string; ordinary: boolean }) {
   const channel = React.useContext(FilterContext)
   const [page, select] = useState(1)
   const { data, error } = useQuery({
-    queryKey: ['inbox-filter', channel, 'review', page, scope],
+    queryKey: ['inbox-filter', channel, 'review', page, scope, ordinary],
     queryFn: () =>
       fetchData<ChannelReview>(
         channel,
-        'review?page=' + page + (scope === 'all' ? '' : '&scope=' + encodeURIComponent(scope)),
+        'review?page=' + page + (ordinary ? '&ordinary=1' : '') + (scope === 'all' ? '' : '&scope=' + encodeURIComponent(scope)),
       ),
     gcTime: 0,
     refetchInterval: 15000,
@@ -419,7 +419,7 @@ export function PendingMessages({
   if (!channels.length) return <p className="wa-box wa-saved">No messages waiting for review.</p>
   return channels.map((c) => (
     <FilterContext.Provider key={scope + ':' + c} value={c}>
-      <ReviewQueue scope={scope} />
+      <ReviewQueue scope={scope} ordinary={channel === 'email' && !!pending?.upwork} />
     </FilterContext.Provider>
   ))
 }

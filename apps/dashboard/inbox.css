@@ -887,3 +887,23 @@
     height: 15px;
   }
 }
+
+[data-source='upwork'] {
+  --ink: #adf189;
+}
+.inbox-sources.with-upwork {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+@container (max-width: 1179px) {
+  .inbox-sources.with-upwork {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 425px) {
+  .inbox-sources.with-upwork {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inbox-sources.with-upwork [data-source='qualified'] {
+    grid-column: 1 / -1;
+  }
+}

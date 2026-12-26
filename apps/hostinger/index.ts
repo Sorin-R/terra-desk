@@ -79,7 +79,10 @@ async function tick() {
       [status, liveFolder, ok],
     )
     await cleanFilters(lease)
-    await lease.query("DELETE FROM shadow_enquiries WHERE received < now()-interval '12 months'")
+    // A historical Upwork import gets the same retention window as the review queue.
+    await lease.query(
+      "DELETE FROM shadow_enquiries WHERE received < now()-interval '12 months' AND (NOT is_upwork OR captured < now()-interval '12 months')",
+    )
     if (status !== previous) {
       log.info({ status }, 'shadow.status')
       previous = status

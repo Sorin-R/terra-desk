@@ -1,4 +1,4 @@
-import { businessFetch } from './business.ts'
+import { businessFetch, primaryBusiness } from './business.ts'
 import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -8,6 +8,7 @@ import {
   Mail,
   Inbox,
   BadgeCheck,
+  BriefcaseBusiness,
   MessagesSquare,
 } from 'lucide-react'
 import {
@@ -19,11 +20,12 @@ import {
   type ShadowSummary,
 } from '../../packages/contracts/shadow.ts'
 
-export type InboxCard = InboxSource | 'qualified'
+export type InboxCard = InboxSource | 'qualified' | 'upwork'
 export const channelLabels = {
   qualified: 'Qualified',
   all: 'All messages',
   email: 'Email',
+  upwork: 'Upwork',
   quote: 'Quote Forms',
   chat: 'Website Chat',
   ...socialNames,
@@ -31,6 +33,12 @@ export const channelLabels = {
 export const sources = inboxSources.filter((c): c is MessageSource => c !== 'all')
 export function pendingCount(summary: ShadowSummary, card: InboxCard) {
   if (card === 'qualified' || card === 'chat') return 0
+  // The review queue for All messages includes Upwork in its physical email channel.
+  if (card === 'email')
+    return Math.max(
+      0,
+      (summary.pendingByChannel?.email ?? 0) - (summary.pendingByChannel?.upwork ?? 0),
+    )
   if (card !== 'all') return summary.pendingByChannel?.[card] ?? 0
   return sources.reduce(
     (sum, c) => sum + (c === 'chat' ? 0 : (summary.pendingByChannel?.[c] ?? 0)),
@@ -40,8 +48,14 @@ export function pendingCount(summary: ShadowSummary, card: InboxCard) {
 const ranges = { today: 'Today', week: '7 days', month: '30 days', retained: 'All retained' }
 type Period = keyof typeof ranges
 const number = new Intl.NumberFormat('en-GB')
-function breakdown(data: ReceivedMetrics | undefined, period: Period) {
-  const rows = sources.map((channel) => ({ channel, count: data?.[channel]?.[period] ?? 0 }))
+function breakdown(
+  data: ReceivedMetrics | undefined,
+  period: Period,
+  includeUpwork = !!data?.upwork,
+) {
+  const displayed: (MessageSource | 'upwork')[] = [...sources]
+  if (includeUpwork) displayed.splice(displayed.indexOf('email') + 1, 0, 'upwork')
+  const rows = displayed.map((channel) => ({ channel, count: data?.[channel]?.[period] ?? 0 }))
   const total = rows.reduce((sum, item) => sum + item.count, 0)
   return { total, rows: rows.map((item) => ({ ...item, share: total ? item.count / total : 0 })) }
 }
@@ -50,6 +64,7 @@ export function ChannelIcon({ channel }: { channel: InboxCard }) {
     qualified: BadgeCheck,
     all: Inbox,
     email: Mail,
+    upwork: BriefcaseBusiness,
     quote: FileText,
     chat: MessagesSquare,
     messenger: null,
@@ -100,16 +115,18 @@ export function ChannelIcon({ channel }: { channel: InboxCard }) {
 }
 export function ChannelMetrics({
   summary,
+  showUpwork = primaryBusiness,
   channel,
   choose,
   report,
 }: {
   summary: ShadowSummary
+  showUpwork?: boolean
   channel: InboxCard
   choose: (c: InboxCard) => void
   report: () => void
 }) {
-  const { total, rows } = breakdown(summary.receivedByChannel, 'retained')
+  const { total, rows } = breakdown(summary.receivedByChannel, 'retained', showUpwork)
   return (
     <section className="inbox-metrics" aria-label="Messages received">
       <div className="metric-heading">
@@ -120,7 +137,11 @@ export function ChannelMetrics({
           View report <ArrowUpRight />
         </button>
       </div>
-      <div className="inbox-sources" role="group" aria-label="Channel">
+      <div
+        className={showUpwork ? 'inbox-sources with-upwork' : 'inbox-sources'}
+        role="group"
+        aria-label="Channel"
+      >
         {[
           {
             channel: 'qualified' as const,

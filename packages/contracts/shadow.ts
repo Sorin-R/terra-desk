@@ -70,7 +70,7 @@ export type ReplyPreview = {
 export type MessageChannel = Exclude<InboxChannel, 'all'>
 export type ReceivedMetrics = Partial<
   Record<
-    MessageSource,
+    MessageSource | 'upwork',
     {
       today: number
       week: number
@@ -82,7 +82,7 @@ export type ReceivedMetrics = Partial<
 export type ShadowSummary = {
   qualified: number
   receivedByChannel: ReceivedMetrics
-  pendingByChannel?: Partial<Record<InboxChannel, number>>
+  pendingByChannel?: Partial<Record<InboxChannel | 'upwork', number>>
   meta: {
     channel: SocialChannel
     online: boolean
@@ -107,6 +107,7 @@ export type ShadowSummary = {
     classification?: import('./agent.ts').Category | null
     sorted?: boolean
     channel: MessageSource
+    upwork?: boolean
     unread: boolean
     priority: boolean
     archived: boolean

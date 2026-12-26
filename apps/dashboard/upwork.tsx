@@ -104,7 +104,7 @@ export default function Upwork() {
       <div className="uw-tools">
         <h2>
           <BriefcaseBusiness size={20} />
-          Opportunity checks
+          Upwork opportunities
         </h2>
         <button
           className="ag-link"
