@@ -155,6 +155,8 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
   await expect(page.getByLabel('AI category')).toHaveValue('lead')
   await expect(page.locator('.ledger button')).toHaveCount(3)
   await expect(page.locator('.ledger')).not.toContainText('Test enquiry 2')
+  const assessed = page.locator('.message-trigger').filter({ hasText: 'Test enquiry 1' })
+  await expect(assessed.locator('.uw-reason')).not.toBeEmpty()
   await page.setViewportSize({ width: 1160, height: 830 })
   await page.screenshot({ path: join(tmpdir(), 'terra-qualified.png') })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -230,6 +232,11 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
     agree: 1,
     categories: { support: 1 },
   })
+  const inbox = await (await page.request.get('/v1/shadow')).json()
+  const corrected = inbox.entries.find((e: { id: string }) => e.id === ids[1])
+  expect(corrected).toMatchObject({ classification: 'support', reason: null })
+  expect(JSON.stringify(inbox)).not.toContain('Prior order')
+  expect(corrected).not.toHaveProperty('verdict')
   const changeLead = (category: string, version: number) =>
     post('messages/' + ids[1] + '/feedback', {
       version,

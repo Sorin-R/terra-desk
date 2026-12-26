@@ -70,29 +70,48 @@
   padding: 40px 20px;
   text-align: center;
 }
-.uw-row summary {
+:is(.uw-row, .wa-review > details) > :is(summary, .message-trigger) {
   cursor: pointer;
   display: block;
   list-style: none;
+  width: 100%;
+  text-align: left;
+  line-height: 1.5;
+  font-weight: 400;
+  color: inherit;
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+  border-radius: inherit;
   position: relative;
   padding: 17px 46px 18px 20px;
 }
-.uw-row summary::-webkit-details-marker {
+:is(.uw-row, .wa-review > details) > summary::-webkit-details-marker {
   display: none;
 }
-.uw-row summary:focus-visible {
+:is(.uw-row, .wa-review > details) > :is(summary, .message-trigger):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -3px;
   border-radius: 16px;
 }
-.uw-row summary > svg {
+:is(.uw-row, .wa-review > details) > :is(summary, .message-trigger) > svg {
   position: absolute;
   right: 18px;
   top: 24px;
   color: var(--muted);
 }
-.uw-row[open] summary > svg {
+.uw-row[open] > summary > svg,
+.wa-review > details[open] > summary > svg,
+.uw-row > .message-trigger[aria-expanded='true'] > svg {
   transform: rotate(180deg);
+}
+.uw-row > .message-trigger:hover,
+.uw-row > summary:hover,
+.wa-review > details > summary:hover {
+  background: var(--wash);
+}
+.uw-row > .message-trigger:active {
+  transform: none;
 }
 .uw-meta {
   font-size: 12px;
@@ -155,10 +174,10 @@
   .uw-meta time {
     margin-left: 0;
   }
-  .uw-row summary {
+  :is(.uw-row, .wa-review > details) > :is(summary, .message-trigger) {
     padding: 14px 32px 14px 14px;
   }
-  .uw-row summary > svg {
+  :is(.uw-row, .wa-review > details) > :is(summary, .message-trigger) > svg {
     right: 10px;
     top: 18px;
   }

@@ -34,11 +34,9 @@
   .sales-metrics > div,
   .sales-panel.card,
   .sales-column > article,
-  .card.unified,
   .card.volume-report {
     background: var(--sheet);
   }
-  .contrast .card.unified,
   .contrast .card.volume-report,
   .ag .ag-editor,
   .popover,
@@ -55,9 +53,6 @@
   .tabs button:hover,
   .case > span,
   .segments button[aria-pressed='true'],
-  .inbox-views button:hover,
-  .inbox-views button[aria-pressed='true'],
-  .inbox time,
   .mini-mix b,
   .sales .deal-card strong,
   .sales .deal-card b,
@@ -81,7 +76,6 @@
   .rail button:hover,
   .round:hover,
   .popover button:hover,
-  .ledger.inbox button:hover,
   .record:hover,
   .case:hover,
   .recent .person:hover,
@@ -93,7 +87,6 @@
   }
   .segments,
   .volume-title > div,
-  .mail-columns,
   .track,
   .source-track,
   .toggle,
@@ -181,8 +174,6 @@
     border-color: #6381a475;
   }
   ::placeholder,
-  .row-arrow,
-  .row-copy small span,
   .sales p.sales-drop {
     color: #495e79;
     opacity: 1;
@@ -206,7 +197,7 @@
   .wa-saved,
   .metric:nth-child(2) .between svg:first-child,
   .sales-metrics > div:nth-child(2) strong,
-  .ledger.inbox .row-state .answered {
+  .message-trigger .answered {
     color: var(--good);
   }
   .connect-editor p[role] {
@@ -223,8 +214,8 @@
   .sales-notice,
   .sales-banner > a,
   .metric:nth-child(3) .between svg:first-child,
-  .ledger.inbox .row-state > span,
-  .ledger.inbox .row-state .late {
+  .message-trigger .checking,
+  .message-trigger .late {
     color: var(--warn);
   }
   .sales-notice {
@@ -239,13 +230,11 @@
   }
   .badge.Overdue,
   .metric:nth-child(4) .between svg:first-child,
-  .inbox-views button[data-view='unread'],
   .unread-count,
-  .mail-activity .newest-unread,
-  .ledger.inbox button[data-unread='true'] .row-copy strong {
+  .mail-activity .newest-unread {
     color: var(--bad);
   }
-  .ledger.inbox .row-state .drafting {
+  .message-trigger .drafting {
     color: var(--blue);
   }
   .ag-glyph[data-tone='2'] {
@@ -287,11 +276,7 @@
     background-color: white;
     box-shadow: inset 0 0 0 1px var(--ink);
   }
-  .inbox-views button[aria-pressed='true'] {
-    border-color: currentColor;
-  }
-  .ag-badge,
-  .row-copy small .ag-badge {
+  .ag-badge {
     --tone: #234375;
   }
   .ag-badge:is([data-kind='lead'], [data-kind='product']) {

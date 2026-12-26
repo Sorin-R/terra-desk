@@ -3,7 +3,7 @@
 .review label,
 .run,
 .facts,
-.ledger button > div {
+.ledger:not(.inbox) button > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 9px;
@@ -114,7 +114,7 @@
 .ledger p {
   margin: 10px 0 18px;
 }
-.ledger button {
+.ledger:not(.inbox) button {
   display: grid;
   grid-template-columns: 1fr 2fr auto;
   gap: 18px;
@@ -124,7 +124,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.ledger button:hover {
+.ledger:not(.inbox) button:hover {
   background: var(--wash);
 }
 .ledger small,
@@ -136,11 +136,11 @@
   gap: 3px;
 }
 @media (max-width: 650px) {
-  .ledger button {
+  .ledger:not(.inbox) button {
     grid-template-columns: minmax(0, 1fr);
     gap: 9px;
   }
-  .ledger button svg {
+  .ledger:not(.inbox) button svg {
     display: none;
   }
   .page-title .review-actions button {

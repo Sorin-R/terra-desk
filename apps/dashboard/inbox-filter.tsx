@@ -1,5 +1,6 @@
 import { businessFetch, primaryBusiness } from './business.ts'
 import { useDirectory } from './accounts.tsx'
+import { MessageHeading } from './message-card.tsx'
 import { PendingAgent } from './agent.tsx'
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -85,7 +86,12 @@ export function SenderRule({ id }: { id: string }) {
   const change = useChange('filters')
   const apply = (decision: ContactDecision) =>
     setRule(channel, decision, () =>
-      change.mutate({ action: 'sender', id, decision, revision: rules.data?.revision }),
+      change.mutate({
+        action: 'sender',
+        id,
+        decision,
+        revision: rules.data?.revision,
+      }),
     )
   return (
     <div className="wa-controls">
@@ -305,7 +311,10 @@ function ReviewQueue({ scope, ordinary }: { scope: string; ordinary: boolean }) 
     queryFn: () =>
       fetchData<ChannelReview>(
         channel,
-        'review?page=' + page + (ordinary ? '&ordinary=1' : '') + (scope === 'all' ? '' : '&scope=' + encodeURIComponent(scope)),
+        'review?page=' +
+          page +
+          (ordinary ? '&ordinary=1' : '') +
+          (scope === 'all' ? '' : '&scope=' + encodeURIComponent(scope)),
       ),
     gcTime: 0,
     refetchInterval: 15000,
@@ -321,11 +330,12 @@ function ReviewQueue({ scope, ordinary }: { scope: string; ordinary: boolean }) 
       },
     )
   return (
-    <div className="wa-box">
+    <div className="wa-box wa-queue">
       <div className="wa-heading">
         <ListChecks />
         <h3>
-          {filterNames[channel]} · Needs review{data ? ' (' + data.total + ')' : ''}
+          {filterNames[channel]} · Needs review
+          {data ? ' (' + data.total + ')' : ''}
         </h3>
       </div>
       <p>
@@ -347,15 +357,20 @@ function ReviewQueue({ scope, ordinary }: { scope: string; ordinary: boolean }) 
       {!data && !error && <p>Checking messages…</p>}
       {data && !data.items.length && <p className="wa-saved">No messages waiting for review.</p>}
       {data?.items.map((item) => (
-        <article className="wa-review" key={item.id}>
-          <div className="wa-contact">
-            <strong>{item.address}</strong>
-            <small>
-              {date(item.received)} · Expires {date(item.expires)}
-            </small>
-          </div>
-          <small>{item.reason}</small>
-          <p className="wa-body">{item.text}</p>
+        <article className="card uw-row wa-review" key={item.id}>
+          <details>
+            <summary>
+              <MessageHeading
+                label="Needs review"
+                tone="review"
+                received={item.received}
+                subject={item.address}
+                reason={item.reason}
+                meta={<span>Expires {date(item.expires)}</span>}
+              />
+            </summary>
+            <p className="uw-full wa-body">{item.text}</p>
+          </details>
           <PendingAgent id={item.id} />
           <div className="wa-controls">
             <button

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { BriefcaseBusiness, ChevronDown, RefreshCw } from 'lucide-react'
+import { BriefcaseBusiness, RefreshCw } from 'lucide-react'
 import { categories } from '../../packages/contracts/agent.ts'
 import {
   upworkPage,
@@ -9,7 +9,7 @@ import {
   type UpworkView,
 } from '../../packages/contracts/upwork.ts'
 import { activeBusiness, businessFetch } from './business.ts'
-import './upwork.css'
+import { MessageHeading } from './message-card.tsx'
 
 const titles = {
   all: 'All mail',
@@ -18,14 +18,6 @@ const titles = {
   other: 'Other mail',
   pending: 'Unchecked',
 }
-const when = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/London',
-})
 
 function Message({ item, enabled }: { item: UpworkItem; enabled: boolean }) {
   const label =
@@ -33,19 +25,25 @@ function Message({ item, enabled }: { item: UpworkItem; enabled: boolean }) {
   return (
     <details className="card uw-row">
       <summary>
-        <span className="uw-meta">
-          <span className={'uw-state uw-' + item.state}>{label}</span>
-          {item.reviewed && <span>Reviewed manually</span>}
-          {item.held && <span>Held by inbox filter</span>}
-          {item.state === 'qualified' && item.score !== null && <strong>{item.score}/100</strong>}
-          <time dateTime={item.received}>{when.format(new Date(item.received))} UK</time>
-        </span>
-        <strong className="uw-subject">{item.subject || 'No subject'}</strong>
-        <span className="uw-reason">
-          {item.reason ||
-            (enabled ? 'Waiting for qualification.' : 'Email qualification is paused.')}
-        </span>
-        <ChevronDown size={18} aria-hidden="true" />
+        <MessageHeading
+          label={label}
+          tone={item.state}
+          received={item.received}
+          subject={item.subject}
+          reason={
+            item.reason ||
+            (enabled ? 'Waiting for qualification.' : 'Email qualification is paused.')
+          }
+          meta={
+            <>
+              {item.reviewed && <span>Reviewed manually</span>}
+              {item.held && <span>Held by inbox filter</span>}
+              {item.state === 'qualified' && item.score !== null && (
+                <strong>{item.score}/100</strong>
+              )}
+            </>
+          }
+        />
       </summary>
       <div className="uw-full">
         {item.product && (

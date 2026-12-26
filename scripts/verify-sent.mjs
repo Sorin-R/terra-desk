@@ -30,7 +30,12 @@ try {
       require.resolve('@playwright/test/cli'),
       'test',
       ...(inbox
-        ? ['tests/hostinger-overview.spec.ts', 'tests/zz-hostinger.spec.ts']
+        ? [
+            'tests/hostinger-overview.spec.ts',
+            'tests/message-cards.spec.ts',
+            'tests/upwork.spec.ts',
+            'tests/zz-hostinger.spec.ts',
+          ]
         : ['tests/pilot-reply.spec.ts', 'tests/session.spec.ts']),
     ],
     { env, stdio: 'inherit' },

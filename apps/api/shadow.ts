@@ -1,7 +1,7 @@
 import { businessOf } from './business.ts'
 import { vps } from './deployment.ts'
 import { fromAddress } from '../../packages/database/accounts.ts'
-import { category as agentCategory } from '../../packages/contracts/agent.ts'
+import { category as agentCategory, type Result } from '../../packages/contracts/agent.ts'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { pool, transaction } from '../../packages/database/runtime.ts'
@@ -284,24 +284,32 @@ export function shadowRoutes(app: FastifyInstance) {
     const { total, qualified, eligible, reviewed, missed, pending_counts, ...counts } = stats
     const { rows } = await pool.query(
       inbox +
-        ` SELECT f.*, e.payload,e.folder FROM (
+        ` SELECT f.*, e.payload,e.folder,
+      CASE WHEN a.feedback IS NULL AND f.classification IS NOT NULL THEN a.result END AS verdict
+      FROM (
       SELECT * FROM filtered WHERE matches_channel AND matches_view
       ORDER BY received DESC,captured DESC,id DESC LIMIT $5 OFFSET $6
-    ) f JOIN shadow_enquiries e ON f.id=e.id ORDER BY f.received DESC,f.captured DESC,f.id DESC`,
+    ) f JOIN shadow_enquiries e ON f.id=e.id
+      LEFT JOIN agent_tasks a ON a.id=f.id
+      ORDER BY f.received DESC,f.captured DESC,f.id DESC`,
       [channel, view, category, scope, inboxPageSize, (page - 1) * inboxPageSize],
     )
     const entries = rows.map(
       ({
         payload,
         folder,
+        verdict,
         matches_channel: _channel,
         matches_view: _view,
         captured: _captured,
         ...row
       }) => {
         const { source, quoteForm, customer } = open(payload, row.id)
+        // Only summarise the current assessment, never a superseded verdict or private feedback.
+        const assessment: Result | null = verdict ? open(verdict, 'agent:' + row.id) : null
         return {
           ...row,
+          reason: assessment?.reason?.slice(0, 350) ?? null,
           subject: source.subject,
           sender: customer?.email || source.email || source.name,
           legacy: folder.endsWith('Terra Pilot'),

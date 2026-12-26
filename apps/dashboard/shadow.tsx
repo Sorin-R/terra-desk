@@ -2,7 +2,7 @@ import { connectionsPaused, live, preparing, trial } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness } from './business.ts'
 import { AccountFilter, useDirectory } from './accounts.tsx'
 import { SalesEditor } from './sales-editor.tsx'
-import { AgentCard, AgentFilter, Badge, PendingAgent } from './agent.tsx'
+import { AgentCard, AgentFilter, PendingAgent } from './agent.tsx'
 import { FilterContext, FilterPanel, PendingMessages, SenderRule } from './inbox-filter.tsx'
 import {
   ChannelIcon,
@@ -25,6 +25,7 @@ import {
   Inbox,
   ChevronRight,
   PenLine,
+  RefreshCw,
 } from 'lucide-react'
 import {
   mailbox,
@@ -41,6 +42,8 @@ import {
   type SentCopyState,
 } from '../../packages/contracts/shadow.ts'
 import { date } from './activity.ts'
+import { categories, isSale } from '../../packages/contracts/agent.ts'
+import { MessageHeading } from './message-card.tsx'
 import './shadow.css'
 import './inbox.css'
 type TestCheck = {
@@ -74,7 +77,9 @@ function useDeliveryCheck() {
     queryKey: ['desk', 'delivery-check'],
     enabled: primaryBusiness && !connectionsPaused,
     queryFn: async (): Promise<TestCheck | null> => {
-      const response = await businessFetch('/v1/delivery-check', { cache: 'no-store' })
+      const response = await businessFetch('/v1/delivery-check', {
+        cache: 'no-store',
+      })
       if (!response.ok) throw Error('Delivery check unavailable')
       return response.json()
     },
@@ -164,7 +169,9 @@ function DeliveryCheck() {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const response = await businessFetch('/v1/shadow' + path, { cache: 'no-store' })
+  const response = await businessFetch('/v1/shadow' + path, {
+    cache: 'no-store',
+  })
   if (!response.ok) throw Error('Unable to refresh Hostinger status.')
   return response.json()
 }
@@ -331,7 +338,7 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
   const directory = useDirectory()
   const [scope, filter] = useState('all')
   const [upwork, showUpwork] = useState(false)
-  const canSeeUpwork = primaryBusiness && ['all','main','email'].includes(scope)
+  const canSeeUpwork = primaryBusiness && ['all', 'main', 'email'].includes(scope)
   const [category, setCategory] = useState('lead')
   const qualified = channel === 'all' && category === 'lead'
   const [view, setView] = useState<InboxView>('active')
@@ -358,7 +365,21 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
     }
   }, [current])
   const [composing, compose] = useState(false)
-  const { data, error, isPending } = useShadowSummary(page, channel, view, category, scope)
+  const client = useQueryClient()
+  const { data, error, isPending, isFetching, refetch } = useShadowSummary(
+    page,
+    channel,
+    view,
+    category,
+    scope,
+  )
+  function refresh() {
+    void refetch()
+    void client.invalidateQueries({
+      queryKey: ['inbox-filter'],
+      type: 'active',
+    })
+  }
   if (isPending || !data)
     return (
       <section className="card">
@@ -442,7 +463,14 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
         </p>
       )}
       {current ? (
-        <ShadowCase key={current.id} entry={current} back={() => select(null)} />
+        <section className="uw-page">
+          <MessageRow
+            entry={data.entries.find((e) => e.id === current.id) ?? current}
+            open={() => select(null)}
+          >
+            <ShadowCase key={current.id} entry={current} back={() => select(null)} />
+          </MessageRow>
+        </section>
       ) : (
         <>
           <AccountFilter
@@ -471,89 +499,94 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
               setPage(1)
             }}
           />
-          {upwork && canSeeUpwork ? <Upwork/> : <section className="card unified">
-            {primaryBusiness &&
-              !connectionsPaused &&
-              (channel === 'messenger' || channel === 'instagram' || channel === 'whatsapp') && (
-                <SocialStatus channel={channel} meta={data.meta} />
-              )}
-            {channel !== 'chat' &&
-              !qualified &&
-              (channel !== 'all' || pending > 0 || filterView) && (
-                <FilterPanel
-                  key={channel}
-                  channel={channel}
-                  pending={data.pendingByChannel}
-                  scope={scope}
-                  count={pending}
-                  view={filterView}
-                  setView={setFilterView}
-                />
-              )}
-            {!filterView && (
-              <>
-                <div className="inbox-views" role="group" aria-label="Message status">
-                  {inboxViews.map((v) => (
-                    <button
-                      key={v}
-                      aria-label={viewLabels[v]}
-                      data-view={v}
-                      aria-description={String(data.counts?.[v] ?? 0)}
-                      aria-pressed={view === v}
-                      onClick={() => {
-                        setView(v)
-                        setPage(1)
-                      }}
-                    >
-                      {viewLabels[v]} <span>{data.counts?.[v] ?? 0}</span>
-                    </button>
-                  ))}
-                </div>
-                <AgentFilter
-                  value={category}
-                  onChange={(value) => {
-                    setPage(1)
-                    setCategory(value)
-                  }}
-                />
-                <div className="ledger inbox" aria-label="Incoming messages">
-                  {!!data.entries.length && (
-                    <div className="mail-columns" aria-hidden="true">
-                      <span>Channel</span>
-                      <span>Message</span>
-                      <span>Status</span>
-                      <span>Received</span>
-                    </div>
-                  )}
-                  {!data.entries.length && !showQueue && (
-                    <p>
-                      {page > 1
-                        ? 'No more messages on this page.'
-                        : qualified && view === 'active'
-                          ? 'No qualified leads yet. New messages and your corrections appear here when marked Qualified lead. Choose All messages to see the rest.'
-                          : category !== 'all'
-                            ? 'No messages match this category and view.'
-                            : channel in socialNames
-                              ? 'No matching conversations.'
-                              : view === 'active' && channel === 'all'
-                                ? 'Waiting for new mail. Incoming messages appear here automatically.'
-                                : 'No messages match these filters.'}
-                    </p>
-                  )}
-                  {data.entries.map((e) => (
-                    <MessageRow key={e.id} entry={e} open={() => openMessage(e)} />
-                  ))}
-                </div>
-                {channel !== 'chat' && showQueue && (
-                  <PendingMessages
-                    scope={scope}
+          {upwork && canSeeUpwork ? (
+            <Upwork />
+          ) : (
+            <section className="uw-page unified">
+              <div className="uw-tools">
+                <h2 data-source={qualified ? 'qualified' : channel}>
+                  <ChannelIcon channel={qualified ? 'qualified' : channel} />
+                  {qualified ? 'Qualified messages' : channelLabels[channel]}
+                </h2>
+                <button className="ag-link" disabled={isFetching} onClick={refresh}>
+                  <RefreshCw size={15} /> Refresh
+                </button>
+              </div>
+              {primaryBusiness &&
+                !connectionsPaused &&
+                (channel === 'messenger' || channel === 'instagram' || channel === 'whatsapp') && (
+                  <SocialStatus channel={channel} meta={data.meta} />
+                )}
+              {channel !== 'chat' &&
+                !qualified &&
+                (channel !== 'all' || pending > 0 || filterView) && (
+                  <FilterPanel
+                    key={channel}
                     channel={channel}
                     pending={data.pendingByChannel}
+                    scope={scope}
+                    count={pending}
+                    view={filterView}
+                    setView={setFilterView}
                   />
                 )}
-              </>
-            )}
-          </section>}
+              {!filterView && (
+                <>
+                  <div className="uw-views inbox-views" role="group" aria-label="Message status">
+                    {inboxViews.map((v) => (
+                      <button
+                        key={v}
+                        aria-label={viewLabels[v]}
+                        data-view={v}
+                        aria-description={String(data.counts?.[v] ?? 0)}
+                        aria-pressed={view === v}
+                        onClick={() => {
+                          setView(v)
+                          setPage(1)
+                        }}
+                      >
+                        {viewLabels[v]} <b>{data.counts?.[v] ?? 0}</b>
+                      </button>
+                    ))}
+                  </div>
+                  <AgentFilter
+                    value={category}
+                    onChange={(value) => {
+                      setPage(1)
+                      setCategory(value)
+                    }}
+                  />
+                  <div className="ledger inbox" aria-label="Incoming messages">
+                    {!data.entries.length && !showQueue && (
+                      <p className="card uw-empty">
+                        {page > 1
+                          ? 'No more messages on this page.'
+                          : qualified && view === 'active'
+                            ? 'No qualified leads yet. New messages and your corrections appear here when marked Qualified lead. Choose All messages to see the rest.'
+                            : category !== 'all'
+                              ? 'No messages match this category and view.'
+                              : channel in socialNames
+                                ? 'No matching conversations.'
+                                : view === 'active' && channel === 'all'
+                                  ? 'Waiting for new mail. Incoming messages appear here automatically.'
+                                  : 'No messages match these filters.'}
+                      </p>
+                    )}
+                    {data.entries.map((e) => (
+                      <MessageRow key={e.id} entry={e} open={() => openMessage(e)} />
+                    ))}
+                  </div>
+                  {channel !== 'chat' && showQueue && (
+                    <PendingMessages
+                      scope={scope}
+                      channel={channel}
+                      pending={data.pendingByChannel}
+                    />
+                  )}
+                </>
+              )}
+            </section>
+          )}
           {!upwork && !filterView && (pages > 1 || page > 1) && (
             <div className="review-actions">
               <button disabled={page === 1} onClick={() => setPage(Math.min(pages, page - 1))}>
@@ -583,9 +616,11 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
 function MessageRow({
   entry: e,
   open,
+  children,
 }: {
   entry: ShadowSummary['entries'][number]
   open: () => void
+  children?: React.ReactNode
 }) {
   const status = e.delivery
     ? e.delivery === 'accepted'
@@ -609,56 +644,71 @@ function MessageRow({
         : 'Check in Hostinger'
   const source = e.upwork ? 'upwork' : e.channel
   const label = source === 'quote' ? 'Quote Form' : channelLabels[source]
-  const [day, time] = date(e.received, 'short').split(', ')
+  const category = e.classification
+  const tone = !category
+    ? 'pending'
+    : isSale(category)
+      ? 'qualified'
+      : category === 'review' || category === 'spam'
+        ? 'review'
+        : 'other'
   return (
-    <button
-      data-source={source}
-      id={'inbox-' + e.id}
-      data-unread={!!e.unread}
-      onClick={open}
-      title={e.subject || 'No subject'}
-    >
-      <span className="row-origin">
-        <ChannelIcon channel={source} />
-        {label}
-      </span>
-      <span className="row-copy">
-        <strong>
-          {e.unread && (
-            <span className="unread-dot">
-              <span className="sr">Unread </span>
-            </span>
-          )}
-          {e.priority && <Star aria-label="Priority" size={15} color="#ffd57a" fill="#ffd57a" />}
-          <span>{e.subject || 'No subject'}</span>
-        </strong>
-        <small>
-          {e.classification && <Badge value={e.classification} sorted={!!e.sorted} />}
-          {e.legacy && 'Terra Pilot · '}
-          {e.sender} {e.accountLabel && <span>· {e.accountLabel}</span>}{' '}
-          <span>· {e.id.slice(0, 8)}</span>
-        </small>
-      </span>
-      <span className="row-state">
-        <span
-          className={
-            e.responded ? 'answered' : e.delivery ? 'sent-state' : e.draft ? 'drafting' : 'checking'
+    <article className="card uw-row" data-source={source}>
+      <button
+        className="message-trigger"
+        id={'inbox-' + e.id}
+        data-unread={!!e.unread && !children}
+        aria-expanded={!!children}
+        onClick={open}
+      >
+        <MessageHeading
+          tone={tone}
+          label={category ? (e.sorted ? 'Filed · ' : '') + categories[category] : label}
+          received={e.received}
+          meta={
+            <>
+              {category && (
+                <span className="row-origin">
+                  <ChannelIcon channel={source} />
+                  {label}
+                </span>
+              )}
+              <span className={e.responded ? 'answered' : e.draft ? 'drafting' : 'checking'}>
+                {e.responded && <CheckCircle2 size={14} />}
+                {status}
+              </span>
+            </>
           }
+          subject={
+            <>
+              {e.unread && !children && (
+                <span className="unread-dot">
+                  <span className="sr">Unread </span>
+                </span>
+              )}
+              {e.priority && (
+                <Star aria-label="Priority" size={15} color="#ffd57a" fill="#ffd57a" />
+              )}
+              {e.subject || 'No subject'}
+            </>
+          }
+          reason={children ? null : e.reason}
         >
-          {e.responded && <CheckCircle2 />}
-          {status}
-        </span>
-        <small className={e.missed ? 'late' : ''}>
-          {e.missed ? 'Missed deadline · ' : ''}
-          {detail}
-        </small>
-      </span>
-      <time dateTime={e.received} title={date(e.received) + ' UK time'}>
-        {time}
-        <small>{day}</small>
-      </time>
-      <ChevronRight className="row-arrow" />
-    </button>
+          <span className="message-byline">
+            <span>
+              {e.legacy && 'Terra Pilot · '}
+              {e.sender}
+              {e.accountLabel && ' · ' + e.accountLabel} · {e.id.slice(0, 8)}
+            </span>
+            <span className={e.missed ? 'late' : ''}>
+              {e.missed && 'Missed deadline · '}
+              {detail}
+            </span>
+          </span>
+        </MessageHeading>
+      </button>
+      {children}
+    </article>
   )
 }
 async function changeLabel(
@@ -1304,26 +1354,43 @@ function RecentEmails({ scope }: { scope: string }) {
   const emails = data?.filter((m) => scope === 'all' || m.business === scope || m.account === scope)
   if (!emails?.length) return null
   return (
-    <section className="card shadow pilot-panel">
+    <section className="uw-page">
       <h3>Recent emails</h3>
       {emails.map((m) => (
-        <details key={m.id} className="outgoing">
+        <details key={m.id} className="card uw-row outgoing">
           <summary>
-            <strong>{m.subject}</strong> · {m.from} → {m.to} · {date(m.finished ?? m.submitted)} ·{' '}
-            {
-              {
-                approved: 'Queued',
-                sending: 'Sending…',
-                accepted:
-                  m.account === 'email' ? 'Accepted by Hostinger' : 'Accepted by mail provider',
-                rejected: 'Rejected',
-                unknown: 'Delivery uncertain. Do not resend.',
-                expired: 'Approval expired',
-              }[m.state]
-            }{' '}
-            {m.state === 'accepted' && <SentStatus state={m.sentCopy} />}
+            <MessageHeading
+              subject={m.subject}
+              received={m.finished ?? m.submitted}
+              reason={
+                <>
+                  {m.from} → {m.to}
+                </>
+              }
+              tone={
+                m.state === 'accepted'
+                  ? 'qualified'
+                  : m.state === 'sending' || m.state === 'approved'
+                    ? 'pending'
+                    : 'review'
+              }
+              label={
+                {
+                  approved: 'Queued',
+                  sending: 'Sending…',
+                  accepted:
+                    m.account === 'email' ? 'Accepted by Hostinger' : 'Accepted by mail provider',
+                  rejected: 'Rejected',
+                  unknown: 'Delivery uncertain. Do not resend.',
+                  expired: 'Approval expired',
+                }[m.state]
+              }
+              meta={m.state === 'accepted' && <SentStatus state={m.sentCopy} />}
+            />
           </summary>
-          <small>Message-ID {m.messageId}</small>
+          <div className="uw-full">
+            <small>Message-ID {m.messageId}</small>
+          </div>
         </details>
       ))}
     </section>

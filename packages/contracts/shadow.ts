@@ -105,6 +105,7 @@ export type ShadowSummary = {
   entries: {
     accountLabel?: string
     classification?: import('./agent.ts').Category | null
+    reason?: string | null
     sorted?: boolean
     channel: MessageSource
     upwork?: boolean
