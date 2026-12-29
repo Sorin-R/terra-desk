@@ -1,6 +1,6 @@
 {
   "name": "terra-enquiry-desk",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -54,6 +54,7 @@
     "pino": "10.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "stripe": "23.4.0",
     "tsx": "4.23.16",
     "zod": "4.6.7"
   },

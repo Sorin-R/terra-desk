@@ -103,6 +103,7 @@ function unpack(r: RecordRow, settings: Settings) {
     (content.quoteForm ? content.customer?.name : content.source.name) ||
     address ||
     'Unknown customer'
+  const lastQuote: {body:string;total:number|null}|null=r.estimate?open(r.estimate,'estimate:'+r.id):null
   const item: Opportunity = {
     id: r.id,
     revision: r.revision ?? 0,
@@ -127,7 +128,8 @@ function unpack(r: RecordRow, settings: Settings) {
     eligible: r.eligible,
     deal: state,
     lastReply,
-    quote: r.estimate ? open(r.estimate, 'estimate:' + r.id).body : null,
+    quote: lastQuote?.body??null,
+    quoteTotal: lastQuote?.total??null,
   }
   return { item, content, product }
 }

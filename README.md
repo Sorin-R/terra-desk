@@ -16,6 +16,7 @@ Review messages from your website, email and social channels in one place. Keep 
 | [System Health](docs/SYSTEM_HEALTH.md) | Check signed-in service status, business channels, backups, available disk space and updates. |
 | Unified Inbox | Filter by source, unread status or qualification. Review uncertain messages separately. |
 | Sales | Track opportunities, prepare replies and quotes, and schedule follow-ups. |
+| [Invoices and payments](docs/STRIPE.md) | In the v0.5.0 source, connect Stripe on HTTPS to invoice accepted projects and track deposits, payments and refunds. |
 | Business accounts | Group connected inboxes by business. One owner manages the installation. |
 | Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://terraconnect.co.uk/terra-forms/). |
 | Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |

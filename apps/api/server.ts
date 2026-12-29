@@ -1,3 +1,4 @@
+import {billingRoutes,hookPath} from './billing.ts'
 import { recoveryRoutes } from './recovery.ts'
 import { browserEnabled, browserHost, credentials, lockOwner, verifyOwner } from './browser-login.ts'
 import { live, preparing, requireOwner, trial, vps } from './deployment.ts'
@@ -107,7 +108,7 @@ app.addHook('onRequest', async (req, res) => {
   if (trial && path === '/v1/cases') res.header('X-Desk-Trial', '1')
   if (preparing && path === '/v1/cases') res.header('X-Desk-Stage', 'prepare')
   if (live && path === '/v1/cases') res.header('X-Desk-Stage', 'live')
-  if (path === '/v1/intake/quote') return
+  if (path === '/v1/intake/quote' || (live && req.method==='POST' && path===hookPath)) return
   if (req.method !== 'GET' && (req.headers.origin !== host || req.headers['x-desk'] !== '1'))
     return res.code(403).send({ error: 'Origin check failed' })
   if (path === '/v1/login' || (browser && path === '/v1/password-reset')) return
@@ -171,6 +172,7 @@ shadowRoutes(app)
 inboxFilterRoutes(app)
 agentRoutes(app)
 salesRoutes(app)
+billingRoutes(app)
 accountRoutes(app)
 setupRoutes(app)
 healthRoutes(app)

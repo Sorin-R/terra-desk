@@ -1633,3 +1633,14 @@ dd {
   z-index: 10;
 }
 .refresh-warning button { color: inherit; background: transparent; border: 1px solid currentColor; }
+@media (max-width: 540px) {
+  header .tabs:has(button:nth-child(8)) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+  header .tabs:has(button:nth-child(8)) button {
+    padding-inline: 0;
+    justify-content: center;
+  }
+}

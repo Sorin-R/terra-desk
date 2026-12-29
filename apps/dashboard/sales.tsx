@@ -148,7 +148,7 @@ export function SalesNotice() {
     </a>
   ) : null
 }
-export function SalesPage() {
+export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
   const sales = useSales()
   const [scope, filter] = useState('all')
 
@@ -317,6 +317,7 @@ export function SalesPage() {
                             </small>
                           )}
                         </button>
+                        <button className="ag-link bill-deal" onClick={()=>onInvoice(d.id)}>Create invoice <ArrowUpRight size={14}/></button>
                         <StageChoice
                           stage={s}
                           label={'Stage for ' + d.name + ' ' + d.id.slice(-5)}

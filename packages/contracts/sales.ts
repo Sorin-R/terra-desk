@@ -68,6 +68,7 @@ export type Opportunity = Version & {
   deal: Deal
   lastReply: string | null
   quote: string | null
+  quoteTotal?: number | null
 }
 export type SalesData = {
   deals: Opportunity[]

@@ -57,6 +57,7 @@ import { RecoveryDialog } from './recovery.tsx'
 import { displayPreference } from './theme.ts'
 
 // Keep login and the sample dashboard independent of the inbox and sales tools.
+const Billing = React.lazy(() => import('./billing.tsx'))
 const SystemHealth = React.lazy(() => import('./health.tsx'))
 const GuidedSetup = React.lazy(() => import('./setup.tsx'))
 const Accounts = React.lazy(async () => ({ default: (await import('./accounts.tsx')).Accounts }))
@@ -360,8 +361,8 @@ const links = [
   { name: 'Reports', Icon: ChartNoAxesColumn },
 ]
 const tabs = primaryBusiness
-  ? ['Overview', 'Enquiries', 'Contacts', 'Sales', 'Reports', 'Skills']
-  : ['Overview', 'Sales', 'Reports', 'Skills']
+  ? ['Overview', 'Enquiries', 'Contacts', 'Sales', 'Invoices', 'Reports', 'Skills']
+  : ['Overview', 'Sales', 'Invoices', 'Reports', 'Skills']
 const extra = primaryBusiness
   ? ['Pilot', 'Pipeline', 'Services', 'CRM', 'Usage', 'Settings']
   : ['Settings']
@@ -374,6 +375,7 @@ const pageLinks = new Map([
   ['Reports', '#reports'],
   ['Skills', '#skills'],
   ['Sales', '#sales'],
+  ['Invoices', '#invoices'],
 ])
 function linkedPage(shadow: boolean | undefined) {
   for (const [name, hash] of pageLinks) {
@@ -409,6 +411,7 @@ function Dashboard({
   const currentName =
     businesses.find((b) => b.id === activeBusiness)?.name ??
     (primaryBusiness ? 'Example Studio' : 'Business')
+  const [invoiceSource,setInvoiceSource]=useState('')
   const [page, setPage] = useState(() => linkedPage(data.shadow) ?? 'Overview')
   const [filter, setFilter] = useState('All'),
     [search, setSearch] = useState(''),
@@ -848,7 +851,7 @@ function Dashboard({
             </>
           ) : page === 'Hostinger' ? (
             <Hostinger report={() => go('Reports')} samples={() => go('Enquiries')} />
-          ) : (
+          ) : page==='Invoices' ? null : (
             <div className="page-title">
               <h1>{page}</h1>
               {['Enquiries', 'Usage', 'CRM', 'Pilot'].includes(page) ? (
@@ -870,7 +873,8 @@ function Dashboard({
             </div>
           )}
 
-          {page === 'Sales' && <SalesPage />}
+          {page === 'Sales' && <SalesPage onInvoice={id=>{setInvoiceSource(id);go('Invoices')}} />}
+          {page === 'Invoices' && <Billing source={invoiceSource} clear={()=>setInvoiceSource('')} />}
           {data.shadow && ['CRM', 'Pipeline', 'Contacts'].includes(page) && (
             <div className="sales-banner">
               <a href="#sales">Open live sales & customers ↗</a>
@@ -1045,6 +1049,7 @@ function Dashboard({
               <button className="ag-link" onClick={() => go('Sales')}>
                 Sales &amp; approvals →
               </button>
+              <button className="ag-link" onClick={()=>go('Invoices')}>Stripe settings &amp; invoices →</button>
               <UpdateSettings updates={updates} />
               {connectionsPaused ? <Accounts /> : <Connections post={post} />}
               <div className="columns">
