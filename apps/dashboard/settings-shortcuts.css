@@ -1,0 +1,116 @@
+.settings-hub {
+  container-type: inline-size;
+  min-width: 0;
+}
+.settings-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.settings-grid .settings-shortcut {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 90px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--wash);
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+.settings-grid .settings-shortcut:nth-child(n + 5) {
+  grid-column: span 4;
+}
+.settings-grid .settings-shortcut:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--blue) 12%, var(--wash));
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--edge));
+  box-shadow: 0 5px 16px #04112a12;
+}
+.settings-grid .settings-shortcut:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.settings-grid .settings-shortcut:active {
+  transform: none;
+  background-color: var(--wash);
+}
+.shortcut-icon {
+  --accent: var(--blue);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.shortcut-icon[data-tone="mint"] {
+  --accent: var(--good, #70e4bf);
+}
+.shortcut-icon[data-tone="teal"] {
+  --accent: #69dbe4;
+}
+:root[data-mode="light"] .shortcut-icon[data-tone="teal"] {
+  --accent: #056978;
+}
+.shortcut-icon[data-tone="violet"] {
+  --accent: var(--violet, #c4afff);
+}
+.shortcut-icon[data-tone="amber"] {
+  --accent: var(--warn, #ffd088);
+}
+.shortcut-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.shortcut-text {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.shortcut-text strong {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 630;
+}
+.shortcut-text small {
+  line-height: 1.4;
+}
+.shortcut-arrow {
+  width: 16px;
+  color: var(--muted);
+}
+@container (max-width: 1030px) {
+  .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settings-grid .settings-shortcut:nth-child(n) {
+    grid-column: auto;
+  }
+  .settings-grid .settings-shortcut:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 560px) {
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .settings-grid .settings-shortcut {
+    min-height: 70px;
+    padding: 12px;
+    gap: 10px;
+  }
+  .shortcut-icon {
+    width: 36px;
+    height: 36px;
+  }
+}

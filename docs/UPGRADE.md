@@ -1,6 +1,6 @@
-# Upgrade Terra Desk from v0.3.1 to v0.4.0
+# Upgrade Terra Desk from v0.4.0 to v0.5.0
 
-This release has no database schema changes. The tested starting point is v0.3.1. If you run an older version, review the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.3.1/docs/UPGRADE.md) first. Rebuilding briefly interrupts access. Keep a rollback plan for your own installation.
+This upgrade requires operator review. Migration 0026 adds Upwork routing and migration 0027 adds billing data. If you run an older version, follow the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.4.0/docs/UPGRADE.md) first. Schedule a maintenance window and prepare a rollback.
 
 ## Before you begin
 
@@ -15,8 +15,8 @@ These examples use `terra-desk-local-trial`. If your original trial used `terra-
 From the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.4.0
-git switch --detach v0.4.0
+git fetch origin tag v0.5.0
+git switch --detach v0.5.0
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
@@ -29,8 +29,10 @@ Use the existing checkout, server account, domain configuration and project. For
 
 ## Live installations and rollback
 
-Update the monitoring scripts and live Compose overlay together. Recreate the API to mount the read-only status directory. Run the monitor and check [System Health](SYSTEM_HEALTH.md). Off-server confirmation is optional and needs a receipt from the destination computer.
+Review the live Compose overlay and create the update directory under the operator’s private configuration folder. Follow the [managed update instructions](UPDATES.md) if you want server-side checks. Check [Stripe configuration](STRIPE.md) in Sandbox before using Live mode. Recreate the API to mount the read-only status directory. Run the monitor and check [System Health](SYSTEM_HEALTH.md). Off-server confirmation is optional and needs a receipt from the destination computer.
 
 Keep live and trial projects separate. Review the [live checklist](VPS.md#5-plan-a-live-deployment), rebuild your own production image with your site-specific settings, test it in isolation and replace services only during a maintenance window. Run the migration from the rebuilt image using your original live Compose configuration before switching the API. Confirm [Guided setup](GUIDED_SETUP.md) loads for the intended business and repeat the recovery rehearsal after upgrading. Keep incoming callbacks and outbound delivery under control so two workers cannot process the same messages.
+
+For a live rollback, disconnect newly enabled Stripe accounts before reverting the application. Keep the added tables and reconcile payments against Stripe. Never overwrite recent payments with a stale backup.
 
 If a trial upgrade fails, switch the checkout back to the recorded previous commit and repeat the build with the same project and volumes. Verify the dashboard before reopening access. If data or keys have changed unexpectedly, keep services offline and recover the matching database and keys from your verified snapshot into a separate environment. Revoke restored sessions and replace recovery credentials before allowing sign-in. Never restore over the only surviving copy.

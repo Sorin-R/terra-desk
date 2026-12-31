@@ -1,3 +1,4 @@
+import { SettingsShortcuts } from './settings-shortcuts.tsx'
 import { trial, live, preparing, connectionsPaused } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness, switchBusiness } from './business.ts'
 import { useDirectory } from './directory.ts'
@@ -1040,19 +1041,7 @@ function Dashboard({
           )}
           {page === 'Settings' && (
             <>
-              <a className="ag-link" href="/help/index.html" target="_blank" rel="noopener noreferrer">Help centre ↗</a>
-              <button className="ag-link" onClick={() => go('Guided setup')}>Guided setup →</button>
-              <button className="ag-link" onClick={() => go('System Health')}>System Health →</button>
-              <button className="ag-link" onClick={editAppearance} aria-haspopup="dialog">
-                <Palette /> Appearance
-              </button>
-              <button className="ag-link" onClick={() => go('Skills')}>
-                Manage agent skills →
-              </button>
-              <button className="ag-link" onClick={() => go('Sales')}>
-                Sales &amp; approvals →
-              </button>
-              <button className="ag-link" onClick={()=>go('Invoices')}>Stripe settings &amp; invoices →</button>
+              <SettingsShortcuts go={go} editAppearance={editAppearance} />
               <UpdateSettings updates={updates} />
               {connectionsPaused ? <Accounts /> : <Connections post={post} />}
               <div className="columns">

@@ -16,7 +16,7 @@ const commands = {
   download: [
     'git clone ' + github + '.git',
     'cd terra-desk',
-    'git checkout --detach a4100d3d1f067ae2a8e41808c885fe30289b7e3f',
+    'git checkout --detach v0.5.0',
   ],
   preflight: ['bash scripts/install.sh check'],
   launch: ['bash scripts/install.sh start'],

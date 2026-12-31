@@ -104,9 +104,10 @@ try {
   await check(pathToFileURL(join(process.argv[2] || source, 'index.html')).href, true)
   const dashboard = await ctx.newPage()
   await dashboard.goto(origin + '/#settings')
-  const newPage = ctx.waitForEvent('page')
-  await dashboard.getByText('Help centre ↗', { exact: true }).click()
-  const tab = await newPage
+  const [tab] = await Promise.all([
+    ctx.waitForEvent('page'),
+    dashboard.getByRole('link', { name: 'Help centre (opens in a new tab)' }).click(),
+  ])
   await tab.locator('h1').waitFor()
   assert.equal(tab.url(), origin + '/help/index.html')
   await tab.close()

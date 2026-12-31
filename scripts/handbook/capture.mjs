@@ -134,8 +134,8 @@ const targets = {
   ],
   settings: [
     'settings',
-    'setup=Guided setup →',
-    'health=System Health →',
+    'setup=@.settings-shortcut[aria-label="Guided setup"]',
+    'health=@.settings-shortcut[aria-label="System Health"]',
     'updates=Check for updates',
     'business=Add business',
     'account-add=Add account',

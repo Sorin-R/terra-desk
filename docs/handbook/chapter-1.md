@@ -69,12 +69,12 @@ cd terra-desk
 ~~~
 
 ~~~sh
-git checkout --detach a4100d3d1f067ae2a8e41808c885fe30289b7e3f
+git checkout --detach v0.5.0
 ~~~
 
 **You should see** The project includes scripts/install.sh, compose.yaml and the dashboard source.
 
-**Good to know** The last command pins the original v0.5.0 Help centre build. Skip that command for the latest main branch with the weekly update manager. A detached HEAD notice is expected when pinning.
+**Good to know** The last command selects the official v0.5.0 release. A detached HEAD notice is expected.
 
 <a name="preflight"></a>
 

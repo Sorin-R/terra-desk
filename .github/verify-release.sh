@@ -35,7 +35,7 @@ bash scripts/vps.sh stop
 echo 'PASS fresh installation and private trial sign-in'
 
 # Start from the previous stable release. The same project and volumes are reused.
-git archive 87851bb477600e1e536f777846ae82687ee7852f | tar -x -C "$work/old"
+git archive c628fc982de630d0d715bb8a27706e1afcb3346d | tar -x -C "$work/old"
 (
   cd "$work/old"
   dc up -d --build --wait api
@@ -64,7 +64,7 @@ openssl rand -hex 32 | backup_check --passphrase-stdin
 dc up -d --build --wait api
 [[ "$(snapshot)" = "$before" ]]
 [[ "$(dc exec -T api node --import tsx apps/api/owner.ts status)" == browser ]]
-echo 'PASS upgrade from v0.3.1 with original encrypted enquiry, owner and authenticator'
+echo 'PASS upgrade from v0.4.0 with original encrypted enquiry, owner and authenticator'
 dc exec -T -e DESK_BILLING_FIXTURE=isolated api node node_modules/vitest/vitest.mjs run tests/billing-database.test.ts --no-cache --configLoader runner --no-fsModuleCache
 dc exec -T api node --import tsx --input-type=module <<'PROFILE'
 import { pool } from './packages/database/runtime.ts'

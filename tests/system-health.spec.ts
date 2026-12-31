@@ -54,6 +54,20 @@ test('System Health is business aware, read-only, responsive and fails closed', 
     return route.fulfill({ headers: { 'x-desk-stage': 'live' }, json: resources[path] ?? null })
   })
   await page.goto('/#settings')
+  const shortcuts = page.getByRole('group', { name: 'Settings shortcuts' })
+  await expect(shortcuts.getByRole('button')).toHaveCount(6)
+  await expect(shortcuts.getByRole('link', { name: /Help centre/ })).toHaveAttribute(
+    'href',
+    '/help/index.html',
+  )
+  for (const width of [375, 1536]) {
+    await page.setViewportSize({ width, height: 900 })
+    const layout = await shortcuts.locator('a, button').evaluateAll((items) => ({
+      rows: new Set(items.map((item) => item.getBoundingClientRect().top)).size,
+      fits: items.every((item) => item.getBoundingClientRect().right <= window.innerWidth),
+    }))
+    expect(layout).toEqual({ rows: width === 375 ? 7 : 2, fits: true })
+  }
   await page.getByRole('button', { name: /System Health/ }).click()
   const area = page.getByRole('region', { name: 'System Health', exact: true })
   const refresh = () => area.getByRole('button', { name: 'Refresh', exact: true }).click()

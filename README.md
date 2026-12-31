@@ -8,7 +8,7 @@ Review messages from your website, email and social channels in one place. Keep 
 
 **[Open the interactive Terra Desk guide](https://terraconnect.co.uk/terra-desk/guide/)** · [Read on GitHub](docs/handbook/README.md) · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip)
 
-Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use a fixed v0.5.0 source commit with the Help centre. A detached HEAD notice is expected. For the latest source including the weekly update manager, stay on main instead of running the optional version checkout.
+Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use the [v0.5.0 release](https://github.com/Sorin-R/terra-desk/releases/tag/v0.5.0). A detached HEAD notice is expected.
 
 ![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
 
@@ -29,7 +29,7 @@ Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
-**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. The [previous upgrade guide](docs/UPGRADE.md) covers v0.3.1 to v0.4.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Choose **Settings → Check for updates**. [Managed installations](docs/UPDATES.md) check weekly even when Desk is closed. The owner must confirm an installation. Browser-only weekly checks are optional.
+**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. Follow the [upgrade guide](docs/UPGRADE.md) for v0.4.0 to v0.5.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Choose **Settings → Check for updates**. [Managed installations](docs/UPDATES.md) check weekly even when Desk is closed. The owner must confirm an installation. Browser-only weekly checks are optional.
 
 ## Try it locally
 
@@ -38,7 +38,7 @@ Use Bash (Git Bash on Windows). Install Git, Docker Engine or Docker Desktop, an
 ```sh
 git clone https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
-git checkout --detach a4100d3d1f067ae2a8e41808c885fe30289b7e3f
+git checkout --detach v0.5.0
 bash scripts/install.sh start
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts
