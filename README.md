@@ -6,6 +6,10 @@ Review messages from your website, email and social channels in one place. Keep 
 
 [**Terra Desk overview**](https://terraconnect.co.uk/terra-desk/) · [Documentation](https://terraconnect.co.uk/terra-desk/docs/) · [Try it locally](#try-it-locally) · [Request professional installation](https://terraconnect.co.uk/terra-desk/#installation) · [Licence](LICENSE)
 
+**[How to use Terra Desk v0.5.0](docs/handbook/README.md)** · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip)
+
+Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use a fixed v0.5.0 source commit with the Help centre. A detached HEAD notice is expected.
+
 ![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
 
 ## What you can do
@@ -25,15 +29,16 @@ Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
-**Already installed?** See the [v0.4.0 release notes](docs/releases/v0.4.0.md) and [upgrade guide](docs/UPGRADE.md). HTTPS owners can set up [password recovery](docs/RECOVERY.md). Under **Settings → Software updates**, choose whether this browser should check GitHub for newer releases. Daily checks are off by default.
+**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. The [previous upgrade guide](docs/UPGRADE.md) covers v0.3.1 to v0.4.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Under **Settings → Software updates**, choose whether this browser should check GitHub for newer releases. Daily checks are off by default.
 
 ## Try it locally
 
 Use Bash (Git Bash on Windows). Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Start in an empty working directory. Check that port `14320` is free and that `docker compose ls -a` shows no project called `terra-desk-local-trial`. Run each line in order and stop on any error. The two sample commands are for first setup only.
 
 ```sh
-git clone --branch v0.4.0 https://github.com/Sorin-R/terra-desk.git
+git clone https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
+git checkout --detach a4100d3d1f067ae2a8e41808c885fe30289b7e3f
 bash scripts/install.sh start
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts
