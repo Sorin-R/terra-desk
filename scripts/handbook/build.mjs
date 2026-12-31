@@ -193,7 +193,7 @@ const summary =
   count +
   ' · [Download the searchable offline ZIP](' +
   download +
-  ') · [Source repository](' +
+  ') · [Interactive guide](https://terraconnect.co.uk/terra-desk/guide/) · [Source repository](' +
   github +
   ')\n\nExtract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Orange outlines mark the control to use. The screenshots use fictional data.\n\n**First visit?** Start with [installation and sign-in](chapter-1.md), then [guided setup](chapter-3.md). The trial uses samples. Live connections, AI and Stripe need a separately configured installation.\n\n![Terra Desk overview with Unified Inbox highlighted](../../' +
   dest +

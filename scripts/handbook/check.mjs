@@ -113,6 +113,32 @@ try {
   await dashboard.getByRole('button', { name: 'Account', exact: true }).click()
   await dashboard.locator('.popover a[href="/help/index.html"]').waitFor()
   await check(origin + '/help/index.html', false)
+  const upgrade=await ctx.newPage()
+  const requests=[]
+  const test={tag:'v99.0.0',version:'v0.5.0',commit:'a'.repeat(40),notes:'Example release notes',checked:Date.now(),phase:'idle',request:''}
+  await upgrade.route('**/v1/agent/updates',r=>{
+    if(r.request().method()==='GET')return r.fulfill({json:{state:test}})
+    requests.push(r.request().postDataJSON())
+    return r.fulfill({status:202,json:{id:'test-request'}})
+  })
+  await upgrade.goto(origin+'/#settings')
+  const pick=name=>upgrade.getByRole('button',{name,exact:true})
+  await pick('Remind me later').click()
+  await upgrade.reload()
+  await pick('Review v99.0.0').click()
+  upgrade.once('dialog',dia=>dia.dismiss())
+  await pick('Install update').click()
+  assert.deepEqual(requests,[])
+  upgrade.once('dialog',dia=>dia.accept())
+  await Promise.all([upgrade.waitForResponse(r=>r.url().endsWith('/agent/updates')&&r.request().method()==='POST'),pick('Install update').click()])
+  assert.deepEqual(requests,[{op:'install',tag:test.tag,commit:test.commit}])
+  test.tag='v0.4.0'
+  await upgrade.reload()
+  await upgrade.getByText('No newer stable release found.').waitFor()
+  await pick('Check for updates').click()
+  await upgrade.waitForTimeout(350)
+  assert.equal(requests[1]?.op,'check')
+  console.log('Update prompt, snooze, cancel, install approval, older release and manual check passed')
   assert.deepEqual(errors, [])
   console.log('Help centre passed')
 } finally {

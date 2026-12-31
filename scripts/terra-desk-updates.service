@@ -1,0 +1,13 @@
+[Unit]
+Description=Terra Desk release checks and owner-approved installation
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/terra-desk
+Environment=HOME=/root
+Environment=DESK_UPDATE_DIR=/root/.config/terra-desk-community/updates
+ExecStart=/usr/bin/python3 -B scripts/release_worker.py
+TimeoutStartSec=45min
+UMask=0077

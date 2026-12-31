@@ -64,7 +64,7 @@ test('System Health is business aware, read-only, responsive and fails closed', 
   await expect(area.getByText('Collecting', { exact: true })).toBeVisible()
   await expect(area.getByText('Awaiting evidence')).toBeVisible()
   await expect(area.getByText('Connections · Example Studio')).toBeVisible()
-  await expect(area.getByRole('button', { name: 'Check GitHub for updates' })).toBeVisible()
+  await expect(area.getByRole('button', { name: 'Check for updates' })).toBeVisible()
   await page.setViewportSize({ width: 375, height: 812 })
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))

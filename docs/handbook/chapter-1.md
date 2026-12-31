@@ -74,7 +74,7 @@ git checkout --detach a4100d3d1f067ae2a8e41808c885fe30289b7e3f
 
 **You should see** The project includes scripts/install.sh, compose.yaml and the dashboard source.
 
-**Good to know** This checkout uses a specific v0.5.0 commit. A detached HEAD message is expected. Keep local changes on a separate branch.
+**Good to know** The last command pins the original v0.5.0 Help centre build. Skip that command for the latest main branch with the weekly update manager. A detached HEAD notice is expected when pinning.
 
 <a name="preflight"></a>
 

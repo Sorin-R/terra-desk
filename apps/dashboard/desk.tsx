@@ -1,7 +1,7 @@
 import { trial, live, preparing, connectionsPaused } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness, switchBusiness } from './business.ts'
 import { useDirectory } from './directory.ts'
-import { useUpdates, UpdateSettings, ReleaseLink } from './updates.tsx'
+import { useUpdates, UpdateSettings, UpdatePrompt, ReleaseLink } from './updates.tsx'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider, useQuery, useMutation } from '@tanstack/react-query'
@@ -622,6 +622,7 @@ function Dashboard({
         </button>
       </aside>
       <div className="workspace">
+        <UpdatePrompt updates={updates} />
         <header>
           <div className="tabs">
             {tabs.map((t) => (

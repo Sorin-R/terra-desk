@@ -1,6 +1,6 @@
 # How to use Terra Desk v0.5.0
 
-109 topics · 93 screenshots · [Download the searchable offline ZIP](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip) · [Source repository](https://github.com/Sorin-R/terra-desk)
+109 topics · 93 screenshots · [Download the searchable offline ZIP](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip) · [Interactive guide](https://terraconnect.co.uk/terra-desk/guide/) · [Source repository](https://github.com/Sorin-R/terra-desk)
 
 Extract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Orange outlines mark the control to use. The screenshots use fictional data.
 

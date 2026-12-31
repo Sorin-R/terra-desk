@@ -190,16 +190,16 @@ Signed-in owner · Some server checks require monitoring
 
 ## 109. Check for updates safely
 
-1. Open **Settings** and choose **Check GitHub for updates**. Review the published version and release notes. Daily checks are optional per browser.
-2. Before upgrading, record the current commit and verify a restorable backup with keys. Follow the migration notes for your target version.
+1. Open **Settings** and select **Check for updates**. On a managed server, Desk checks GitHub weekly even when closed. Other installations can enable weekly checks in the browser.
+2. Read the release notes. Choose **Remind me later** for a week or **Install update** on a managed server. Save your work and confirm the version before restarting.
 
 ![Check for updates safely · highlighted control](../../apps/dashboard/public/help/img/updates.webp)
 
-**You should see** The version panel reports available release information. Updates are installed separately.
+**You should see** A newer stable release prompts for approval. The server checks the release again and verifies a fresh backup before switching versions.
 
-**Good to know** GitHub receives the request. A published release can be older than the source you installed. v0.5.0 adds billing tables.
+**Good to know** An older build may show Check GitHub for updates. Changes to dependencies, infrastructure or database schema need operator review. A failed health check triggers rollback.
 
-[stripe notes](https://github.com/Sorin-R/terra-desk/blob/main/docs/STRIPE.md)
+[updates notes](https://github.com/Sorin-R/terra-desk/blob/main/docs/UPDATES.md)
 
 ---
 

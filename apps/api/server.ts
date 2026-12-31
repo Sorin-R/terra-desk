@@ -1,3 +1,4 @@
+import { updateRoutes } from './updates.ts'
 import {billingRoutes,hookPath} from './billing.ts'
 import { recoveryRoutes } from './recovery.ts'
 import { browserEnabled, browserHost, credentials, lockOwner, verifyOwner } from './browser-login.ts'
@@ -173,6 +174,7 @@ inboxFilterRoutes(app)
 agentRoutes(app)
 salesRoutes(app)
 billingRoutes(app)
+updateRoutes(app, live && requireOwner)
 accountRoutes(app)
 setupRoutes(app)
 healthRoutes(app)

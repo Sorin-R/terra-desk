@@ -136,7 +136,7 @@ const targets = {
     'settings',
     'setup=Guided setup →',
     'health=System Health →',
-    'updates=Check GitHub for updates',
+    'updates=Check for updates',
     'business=Add business',
     'account-add=Add account',
     'display=@[aria-label="Higher contrast"]',

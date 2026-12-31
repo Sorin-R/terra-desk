@@ -6,9 +6,9 @@ Review messages from your website, email and social channels in one place. Keep 
 
 [**Terra Desk overview**](https://terraconnect.co.uk/terra-desk/) · [Documentation](https://terraconnect.co.uk/terra-desk/docs/) · [Try it locally](#try-it-locally) · [Request professional installation](https://terraconnect.co.uk/terra-desk/#installation) · [Licence](LICENSE)
 
-**[How to use Terra Desk v0.5.0](docs/handbook/README.md)** · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip)
+**[Open the interactive Terra Desk guide](https://terraconnect.co.uk/terra-desk/guide/)** · [Read on GitHub](docs/handbook/README.md) · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip)
 
-Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use a fixed v0.5.0 source commit with the Help centre. A detached HEAD notice is expected.
+Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use a fixed v0.5.0 source commit with the Help centre. A detached HEAD notice is expected. For the latest source including the weekly update manager, stay on main instead of running the optional version checkout.
 
 ![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
 
@@ -29,7 +29,7 @@ Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
-**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. The [previous upgrade guide](docs/UPGRADE.md) covers v0.3.1 to v0.4.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Under **Settings → Software updates**, choose whether this browser should check GitHub for newer releases. Daily checks are off by default.
+**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. The [previous upgrade guide](docs/UPGRADE.md) covers v0.3.1 to v0.4.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Choose **Settings → Check for updates**. [Managed installations](docs/UPDATES.md) check weekly even when Desk is closed. The owner must confirm an installation. Browser-only weekly checks are optional.
 
 ## Try it locally
 

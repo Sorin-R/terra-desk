@@ -28,6 +28,7 @@ services:
       - shadowdata:/shadowdata:ro
       - ${DESK_PRIVATE:?}/connections:/connections
       - ${DESK_PRIVATE:?}/health:/run/desk-health:ro
+      - ${DESK_PRIVATE:?}/updates:/run/desk-updates
   hostinger:
     volumes: !override
       - shadow:/keys:ro

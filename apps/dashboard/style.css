@@ -1644,3 +1644,5 @@ dd {
     justify-content: center;
   }
 }
+
+ dialog.desk-upgrade:not([open]){display:none} dialog.desk-upgrade[open]{display:grid;gap:16px;width:min(500px,92vw);margin:auto;padding:26px;background:#172843;color:#f4f9ff} .desk-upgrade::backdrop{background:#071026b8}.desk-upgrade pre{white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;max-height:30vh;font:inherit}.desk-upgrade button{padding:12px}.desk-upgrade a{color:#b2ddff}

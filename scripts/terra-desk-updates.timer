@@ -1,0 +1,11 @@
+[Unit]
+Description=Process Terra Desk owner requests and check the weekly deadline
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=3s
+Unit=terra-desk-updates.service
+
+[Install]
+WantedBy=timers.target
