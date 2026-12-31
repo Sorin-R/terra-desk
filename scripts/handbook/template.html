@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use Terra Desk v{{version}} | Installation and user guide</title>
+<meta name="description" content="Install Terra Desk, organise your unified inbox, qualify leads, follow up quotes and track Stripe invoices. A step-by-step guide with annotated screenshots.">
+<meta name="theme-color" content="#112443">
+<link rel="stylesheet" href="guide.css">
+<script defer src="guide.js"></script>
+</head>
+<body id="top">
+<header><div class="bar">
+<a class="brand" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#4699ff" d="M1 27 20 17 39 27 20 37Z"/><path fill="#81c4ff" d="M1 20 20 10 39 20 20 30Z"/><path fill="#d6eeff" d="M1 13 20 3 39 13 20 23Z"/></svg>Terra Desk</a><span class="tag">Help centre</span>
+<div class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input id="find" type="search" autocomplete="off" aria-label="Find a topic" placeholder="Search topics"><kbd>/</kbd></div>
+<a class="zip" href="{{download}}" download>Download ZIP ↓</a>
+</div></header>
+<div class="layout">
+<aside><select id="chapters" aria-label="Jump to chapter"><option value="top">Browse all chapters</option></select><nav aria-label="Contents"><a class="top" href="#top">All topics ↑</a>{{chapters}}</nav></aside>
+<main>
+<div class="intro">
+<small>User guide &nbsp; / &nbsp; v{{version}}</small>
+<h1>How to use Terra Desk</h1>
+<p>Set up your workspace, follow an enquiry from the inbox to a quote and collect the final payment.</p>
+<div class="buttons"><a href="#choose">Install Terra Desk →</a><a href="#inbox">Open the inbox guide</a></div>
+</div>
+<div class="guidebar"><strong id="counter" role="status">{{count}}</strong><a href="#top" id="clear" hidden>Clear search</a></div>
+<p class="explain">Look for the <b>orange outline</b> in each screenshot. Select a picture to enlarge it. All names, messages and payments in the examples are fictional.</p>
+<p id="empty" hidden>No matching topic. Try “invoice”, “password” or “mail”.</p>
+{{content}}
+<footer><a href="{{download}}" download>Download ZIP ↓</a> · <a href="#top">Back to all topics ↑</a> · <a href="https://github.com/Sorin-R/terra-desk">Terra Desk on GitHub ↗</a></footer>
+</main>
+</div>
+<dialog aria-labelledby="caption"><div class="tools"><strong id="caption"></strong><button id="zoom">Actual size</button><button id="close">Close ×</button></div><div class="image"><img alt=""></div></dialog>
+</body></html>

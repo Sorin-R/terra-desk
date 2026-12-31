@@ -732,6 +732,7 @@ function Dashboard({
                 {panel === 'Account' && (
                   <>
                     <h3>{currentName}</h3>
+                    <a className="ag-link" href="/help/index.html" target="_blank" rel="noopener noreferrer">Help centre ↗</a>
                     <p>
                       {data.owner} ·{' '}
                       {page === 'Hostinger'
@@ -1038,6 +1039,7 @@ function Dashboard({
           )}
           {page === 'Settings' && (
             <>
+              <a className="ag-link" href="/help/index.html" target="_blank" rel="noopener noreferrer">Help centre ↗</a>
               <button className="ag-link" onClick={() => go('Guided setup')}>Guided setup →</button>
               <button className="ag-link" onClick={() => go('System Health')}>System Health →</button>
               <button className="ag-link" onClick={editAppearance} aria-haspopup="dialog">
