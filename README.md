@@ -6,9 +6,19 @@ Review messages from your website, email and social channels in one place. Keep 
 
 [**Terra Desk overview**](https://terraconnect.co.uk/terra-desk/) · [Documentation](https://terraconnect.co.uk/terra-desk/docs/) · [Try it locally](#try-it-locally) · [Request professional installation](https://terraconnect.co.uk/terra-desk/#installation) · [Licence](LICENSE)
 
-**[Open the interactive Terra Desk guide](https://terraconnect.co.uk/terra-desk/guide/)** · [Read on GitHub](docs/handbook/README.md) · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip)
+**[Open the interactive Terra Desk guide](https://terraconnect.co.uk/terra-desk/guide/)** · [Read on GitHub](docs/handbook/README.md) · [Install step by step](docs/handbook/chapter-1.md) · [Download the illustrated guide (ZIP)](docs/How-to-use-Terra-Desk-v0.6.0.zip)
 
-Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open `index.html` to use search and zoom offline. In this build, open **Account → Help centre** or **Settings → Help centre**. The [versioned instructions](docs/handbook/chapter-1.md#download) and the quick trial use the [v0.5.0 release](https://github.com/Sorin-R/terra-desk/releases/tag/v0.5.0). A detached HEAD notice is expected.
+Explore 123 topics with 103 screenshots. Extract the ZIP and open `index.html` for offline search and zoom, or open **Settings → Help centre** in Desk. The hosted guide follows the public release. For this checkout use the [included chapters](docs/handbook/README.md).
+
+### What's new in v0.6.0
+
+| Workflow | Guides |
+| --- | --- |
+| Handle a new enquiry | [People, roles and AI controls](docs/PEOPLE.md) · [Today and private Telegram](docs/TODAY.md) · [Shared inbox and deals](docs/SHARED.md) · [Social comments](docs/SOCIAL.md) |
+| Quote, deliver and support | [Quotes and performance](docs/QUOTES.md) · [Bookings and jobs](docs/VISITS.md) · [Portal, support and customer Telegram](docs/SUPPORT.md) |
+| Run the business | [Automation and templates](docs/AUTOMATION.md) · [Bookkeeping, languages, events and Shopify](docs/COMMERCE.md) · [Telephone pilot](docs/RECEPTIONIST.md) |
+
+See the [release notes and limitations](docs/releases/v0.6.0.md). The telephone pilot is disabled by default. Keep test services and production accounts separate.
 
 ![Terra Desk running locally with a fictional enquiry](docs/dashboard.png)
 
@@ -20,7 +30,7 @@ Follow 109 topics with 93 annotated screenshots. Unzip the whole folder and open
 | [System Health](docs/SYSTEM_HEALTH.md) | Check signed-in service status, business channels, backups, available disk space and updates. |
 | Unified Inbox | Filter by source, unread status or qualification. Review uncertain messages separately. |
 | Sales | Track opportunities, prepare replies and quotes, and schedule follow-ups. |
-| [Invoices and payments](docs/STRIPE.md) | In the v0.5.0 source, connect Stripe on HTTPS to invoice accepted projects and track deposits, payments and refunds. |
+| [Invoices and payments](docs/STRIPE.md) | Connect Stripe on HTTPS to invoice accepted projects and track deposits, payments and refunds. |
 | Business accounts | Group connected inboxes by business. One owner manages the installation. |
 | Website enquiries | Receive forms and chat quotes through a private receiver. Build the website form separately with [Terra Forms](https://terraconnect.co.uk/terra-forms/). |
 | Optional AI | Configure skills and product information. Review classification suggestions and manually request drafts. |
@@ -29,16 +39,16 @@ Use **Appearance** to choose a light or dark dashboard, wallpaper and glass tint
 
 There is no Terra Desk subscription. Hosting, mailboxes and external providers can cost money. The default trial uses fictional data and disables live connections, external sending and paid AI.
 
-**Already installed?** Check the [v0.5.0 migration notes](docs/STRIPE.md#upgrade-from-the-previous-installation) before rebuilding. Follow the [upgrade guide](docs/UPGRADE.md) for v0.4.0 to v0.5.0. HTTPS owners can set up [password recovery](docs/RECOVERY.md). Choose **Settings → Check for updates**. [Managed installations](docs/UPDATES.md) check weekly even when Desk is closed. The owner must confirm an installation. Browser-only weekly checks are optional.
+**Already installed?** Upgrading from v0.5.0 requires a [manual migration and verified backup](docs/UPGRADE.md). **Settings → Check for updates** can identify the release. The [managed updater](docs/UPDATES.md) cannot migrate the database. Set up [password recovery](docs/RECOVERY.md) first.
 
 ## Try it locally
 
-Use Bash (Git Bash on Windows). Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Start in an empty working directory. Check that port `14320` is free and that `docker compose ls -a` shows no project called `terra-desk-local-trial`. Run each line in order and stop on any error. The two sample commands are for first setup only.
+These commands target the published v0.6.0 tag. If it is unavailable, stop and use the instructions bundled with your current stable release. Use Bash (Git Bash on Windows). Install Git, Docker Engine or Docker Desktop, and a recent Docker Compose v2 or later with support for `!override` and `!reset`. Start in an empty working directory. Check that port `14320` is free and that `docker compose ls -a` shows no project called `terra-desk-local-trial`. Run each line in order and stop on any error. The two sample commands are for first setup only.
 
 ```sh
 git clone https://github.com/Sorin-R/terra-desk.git
 cd terra-desk
-git checkout --detach v0.5.0
+git checkout --detach v0.6.0
 bash scripts/install.sh start
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml run --rm --no-deps -T sample-inbox
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx scripts/trial-sample.ts

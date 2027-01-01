@@ -1,0 +1,149 @@
+.shell.team-shell {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.team-shell .workspace {
+  gap: 20px;
+  padding: var(--pad);
+}
+.people-panel,
+.people-panel fieldset,
+.people-columns,
+.people-panel .card,
+.people-line,
+.people-panel form,
+.people-panel label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+.people-panel,
+.people-panel fieldset {
+  grid-template-columns: minmax(0, 1fr);
+}
+.people-panel fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.people-panel .card {
+  padding: var(--pad);
+  overflow-wrap: anywhere;
+}
+.people-columns {
+  grid-template-columns: minmax(260px, 32%) minmax(0, 1fr);
+  align-items: start;
+}
+.people-panel .card h2 {
+  font-size: 20px;
+}
+.people-panel .card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.people-toolbar,
+.people-panel .people-check,
+.people-panel summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.people-toolbar {
+  min-width: 0;
+}
+.people-toolbar button,
+.people-panel button,
+.people-panel select,
+.people-toolbar select,
+.people-panel summary,
+.people-panel input:not([type='checkbox']) {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  color: inherit;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--wash);
+  padding: 10px 13px;
+  max-width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.people-panel .card input:not([type='checkbox']),
+.people-panel form select {
+  width: 100%;
+  cursor: auto;
+}
+.people-panel .card label {
+  font-size: 13px;
+  gap: 6px;
+}
+.people-panel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
+.people-panel .card form,
+.people-panel details[open] summary {
+  margin-bottom: 10px;
+}
+.people-panel .people-item {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  justify-content: stretch;
+}
+.people-panel button[aria-pressed='true'],
+.people-panel button:hover,
+.people-panel summary:hover,
+.people-toolbar button:hover {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, var(--wash));
+}
+.people-panel .card button.primary {
+  background: var(--blue);
+  color: #081c34;
+}
+:root[data-mode='light'] .people-panel .card button.primary {
+  color: white;
+}
+.people-panel option,
+.people-toolbar option {
+  background: Canvas;
+  color: CanvasText;
+}
+.people-refresh {
+  margin-left: auto;
+}
+.people-line {
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+  gap: 6px;
+}
+.people-panel details button {
+  margin-top: 8px;
+}
+.people-toolbar > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .people-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .people-toolbar {
+    gap: 6px;
+  }
+  .people-toolbar button {
+    padding: 8px 10px;
+  }
+  .people-refresh {
+    margin-left: 0;
+  }
+}

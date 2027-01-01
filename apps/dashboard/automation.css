@@ -1,0 +1,56 @@
+.auto8 .auto-pair {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+.auto8 .auto-preview {
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  padding: 16px;
+  background: var(--wash);
+}
+.auto8 .qt-side button {
+  display: flex;
+  justify-content: space-between;
+}
+.auto8 p {
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.auto8 h3,
+.auto8 h2 {
+  margin: 0;
+}
+.auto8 svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.auto8 .auto-preview p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auto8 .auto-preview svg {
+  flex: none;
+  color: var(--mint, currentColor);
+}
+.auto8 input,
+.auto8 select,
+.auto8 button,
+.auto8 .visit-panel {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.auto8 small {
+  line-height: 1.55;
+}
+.auto8 .qt-side button small {
+  color: inherit;
+}
+.auto8 a {
+  color: inherit;
+  text-decoration: underline;
+}

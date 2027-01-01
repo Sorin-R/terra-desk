@@ -1,6 +1,6 @@
 # Install and sign in
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Next](chapter-2.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Next](chapter-2.md)
 
 Start with a private trial. Use a separate installation for real enquiries.
 
@@ -8,7 +8,7 @@ Local trial · Docker and Git
 
 - [Choose how to try Desk](#choose)
 - [Check your computer](#tools)
-- [Download the v0.5.0 source](#download)
+- [Download the v0.6.0 source](#download)
 - [Check the installation before starting](#preflight)
 - [Start your local trial](#launch)
 - [Load the example enquiry](#sample)
@@ -55,7 +55,7 @@ docker compose ls -a
 
 <a name="download"></a>
 
-## 3. Download the v0.5.0 source
+## 3. Download the v0.6.0 source
 
 1. In an empty working folder, run the commands below one line at a time. Stop on any error.
 2. Check the version in package.json. Stay inside the terra-desk folder for subsequent commands.
@@ -69,12 +69,12 @@ cd terra-desk
 ~~~
 
 ~~~sh
-git checkout --detach v0.5.0
+git checkout --detach v0.6.0
 ~~~
 
 **You should see** The project includes scripts/install.sh, compose.yaml and the dashboard source.
 
-**Good to know** The last command selects the official v0.5.0 release. A detached HEAD notice is expected.
+**Good to know** Run the last command only once the v0.6.0 tag is published. Stop if the tag is missing. A detached HEAD notice is expected.
 
 <a name="preflight"></a>
 
@@ -163,7 +163,7 @@ docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose
 
 ## 9. Try Desk on a Linux server
 
-1. Use a dedicated Linux host with Bash, Git and Docker. Check [Check your computer](chapter-1.md#tools) and [Download the v0.5.0 source](chapter-1.md#download) on the server. Reserve project terra-desk-community-trial and loopback port 14320.
+1. Use a dedicated Linux host with Bash, Git and Docker. Check [Check your computer](chapter-1.md#tools) and [Download the v0.6.0 source](chapter-1.md#download) on the server. Reserve project terra-desk-community-trial and loopback port 14320.
 2. Run the commands below on the server as the same user. Use [Reach the server over SSH](chapter-1.md#tunnel) to open it privately.
 
 ~~~sh

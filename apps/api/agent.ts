@@ -1,3 +1,5 @@
+import { purchases } from './purchases.ts'
+import { runTool } from './agent-policy.ts'
 import { businessOf, connectionRoot, reserveBusinessName } from './business.ts'
 import { businessFor } from '../../packages/database/accounts.ts'
 import type { Deal } from '../../packages/contracts/sales.ts'
@@ -154,13 +156,16 @@ async function processNext() {
     }
     const mail: import('../../packages/contracts/shadow.ts').ShadowContent = open(row.payload, id)
     const upwork = channel === 'email' && isUpwork(row.account, mail.source.email)
-    const assessed = await analyse(
-      settings.config,
-      channel,
-      upwork ? opportunityText(mail.source) : messageText(mail),
-      await examples(business, channel, settings.config),
-      key,
-      upwork,
+    const examplesForMessage = await examples(business, channel, settings.config)
+    const assessed = await runTool(business, 'classify', id, () =>
+      analyse(
+        settings.config,
+        channel,
+        upwork ? opportunityText(mail.source) : messageText(mail),
+        examplesForMessage,
+        key,
+        upwork,
+      ),
     )
     const result = row.chat ? chatLead(assessed) : assessed
     const sorted =
@@ -181,7 +186,14 @@ async function processNext() {
         business,
       ],
     )
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && 'review' in error) {
+      await pool.query(
+        "UPDATE agent_tasks SET lease=NULL,finished=now(),issue=$3,category=coalesce(category,'review'),version=version+1 WHERE id=$1 AND lease=$2",
+        [id, lease, error.message],
+      )
+      return true
+    }
     await pool.query(
       `UPDATE agent_tasks SET lease=NULL,available=now()+interval '30 seconds',finished=CASE WHEN attempt>=2 THEN now() END,
  issue=CASE WHEN attempt>=2 THEN 'Analysis unavailable. Check the model in Skills and retry.' ELSE 'Analysis delayed. Retrying shortly.' END,
@@ -229,6 +241,23 @@ async function stats(business: string): Promise<AgentStats> {
     ) as AgentStats['channels'],
     categories: Object.fromEntries(categoryKeys.map((c) => [c, 0])) as AgentStats['categories'],
   }
+  const combined = await purchases(business)
+  const linked = new Set(combined.flatMap((d) => d.messages))
+  const primaryMessages = new Set(
+    combined.filter((d) => !d.social?.length).map((d) => d.messages[0]),
+  )
+  for (const d of combined) {
+    if (d.social?.length)
+      byProduct.set('Social comment', (byProduct.get('Social comment') ?? 0) + 1)
+    else if (!d.messages.length)
+      byProduct.set('Manual opportunity', (byProduct.get('Manual opportunity') ?? 0) + 1)
+    summary.sales++
+    if (d.stage === 'won') {
+      summary.won++
+      summary.wonValue += d.value ?? 0
+    } else if (d.stage === 'lost') summary.lost++
+    else summary.value += d.value ?? 0
+  }
   const configs = new Map<string, AgentConfig>()
   let elapsed = 0,
     cursor = '00000000-0000-0000-0000-000000000000'
@@ -265,7 +294,11 @@ async function stats(business: string): Promise<AgentStats> {
         summary.reviewed++
         if (f.category === r.category && f.product === r.product) summary.agree++
       }
-      if (isSale(category)) {
+      if (primaryMessages.has(row.id)) {
+        per.sales++
+        byProduct.set('Linked opportunity', (byProduct.get('Linked opportunity') ?? 0) + 1)
+      }
+      if (isSale(category) && !linked.has(row.id)) {
         const deal: Deal | null = row.sale ? open(row.sale, 'sale:' + row.id) : null
         const outcome = deal?.stage ?? f?.outcome
         const value = (deal ? deal.value : f?.value) ?? 0
@@ -373,8 +406,11 @@ export function agentRoutes(app: FastifyInstance) {
         .safeParse(req.body).data ?? fail('Check your sample and instructions.')
       if (!apiKey(businessOf(req))) fail('Save a key in Settings → OpenAI first.')
       try {
-        return await analyse(settings, channel, text, [], apiKey(businessOf(req)))
-      } catch {
+        return await runTool(businessOf(req), 'sample', 'Skills test', () =>
+          analyse(settings, channel, text, [], apiKey(businessOf(req))),
+        )
+      } catch (e) {
+        if (e instanceof Error && 'review' in e) throw e
         fail('No assessment returned. Check model availability or shorten the sample.', 503)
       }
     },

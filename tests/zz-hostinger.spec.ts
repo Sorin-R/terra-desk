@@ -13,7 +13,7 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
       process.env.PILOT_TEST_PROJECT !== process.env.COMPOSE_PROJECT_NAME,
     'Disposable stack only',
   )
-  test.setTimeout(210000)
+  test.setTimeout(420000)
   const compose = (...args: string[]) =>
     execFileSync('docker', ['compose', ...args], { encoding: 'utf8' }).trim()
   console.log(compose('run', '--rm', '--no-deps', '-T', 'shadow-test'))
@@ -41,6 +41,8 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
   await page.locator('.ledger button').click()
   await button('Mark as unread').click()
   await expect(button('Mark as read')).toBeEnabled()
+  // Leave room for the full workspace reload and the next review in this request window.
+  await waitForBudget(page, 140)
   await page.reload()
   await expect(button('Qualified')).toHaveAttribute('aria-pressed', 'true')
   await button('All messages').click()
@@ -205,13 +207,15 @@ test('Read-only Hostinger review with isolated GreenMail and no dispatch', async
       CASE r.n WHEN 1 THEN 0 WHEN 2 THEN 6 WHEN 3 THEN 7 WHEN 4 THEN 29 ELSE 30 END)::timestamp AT TIME ZONE 'Europe/London')
     FROM ranked r WHERE r.id=e.id`,
   )
+  await waitForBudget(page)
   await button('View report').click()
   await expect(page.locator('.volume-wheel strong')).toHaveText('4')
-  await button('7 days').click()
+  const period = page.getByRole('group', { name: 'Reporting period' })
+  await period.getByRole('button', { name: '7 days', exact: true }).click()
   await expect(page.locator('.volume-wheel strong')).toHaveText('2')
-  await button('Today').click()
+  await period.getByRole('button', { name: 'Today', exact: true }).click()
   await expect(page.locator('.volume-wheel strong')).toHaveText('1')
-  await button('All retained').click()
+  await period.getByRole('button', { name: 'All retained', exact: true }).click()
   await expect(page.locator('.volume-wheel strong')).toHaveText('30')
   await expect(page.locator('tr[data-source=email] td').first()).toHaveText('28')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)

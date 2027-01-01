@@ -1,0 +1,214 @@
+.soc {
+  width: 100%;
+  max-width: 1050px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.soc,
+.soc fieldset,
+.soc .card,
+.soc form,
+.soc-detail,
+.soc label,
+.soc summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 12px;
+}
+.soc .card,
+.soc-preview {
+  padding: clamp(14px, 2vw, 24px);
+}
+.soc fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.soc-row,
+.soc .soc-check,
+.soc h2,
+.soc button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.soc h2 {
+  margin-right: auto;
+}
+.soc svg {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+}
+.soc-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 12px;
+}
+.soc label {
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.soc input:not([type='checkbox']),
+.soc select,
+.soc textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.soc input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+.soc button {
+  width: fit-content;
+  min-height: 38px;
+  justify-content: center;
+}
+.soc button[aria-pressed='true'] {
+  background: #b4dcff;
+  color: #11233c;
+}
+.soc button b {
+  font-variant-numeric: tabular-nums;
+}
+.soc summary {
+  cursor: pointer;
+  gap: 8px;
+  white-space: pre-wrap;
+}
+.soc summary:after {
+  content: 'View details  ↓';
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.soc details[open] > summary:after {
+  content: 'Close  ↑';
+}
+.soc [data-route] {
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+.soc [data-route='Qualified'] {
+  background: #98ebcf;
+  color: #003e38;
+}
+.soc [data-route='Review'] {
+  background: #ffdc9a;
+  color: #543000;
+}
+.soc .soc-row small:last-child {
+  margin-left: auto;
+}
+.soc p,
+.soc blockquote {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.soc blockquote {
+  border-left: 3px solid #72afda;
+  padding: 6px 14px;
+}
+.soc .soc-detail,
+.soc details > form {
+  border-top: 1px solid #839ab57a;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.soc-preview {
+  display: grid;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1px solid #72afda;
+}
+.soc .soc-detail > div {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.soc .soc-detail > .soc-row {
+  display: flex;
+}
+.soc [role='alert'] {
+  border: 1px solid #dc9054;
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.soc button:not(.primary),
+.soc select,
+.soc input:not([type='checkbox']),
+.soc textarea {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  min-height: 42px;
+}
+.soc button:not(.primary) {
+  font-size: 14px;
+  font-weight: 600;
+}
+.soc button:hover,
+.soc summary:hover {
+  color: var(--blue);
+}
+.soc button[aria-pressed='true']:not(.primary) {
+  background: #b4dcff;
+  color: #11233c;
+  border-color: transparent;
+}
+.soc textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.soc select option {
+  color: CanvasText;
+  background: Canvas;
+}
+.soc summary small {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+}
+.soc .card > summary::after {
+  color: var(--blue);
+}
+.soc .card {
+  align-content: start;
+}
+.soc details[open]::details-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.soc .soc-filters {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+}
+.soc .soc-row h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.soc .soc-row svg {
+  flex: none;
+}
+@media (max-width: 560px) {
+  .soc summary .soc-row small:last-child {
+    margin-left: 0;
+  }
+  .soc .soc-row h2 {
+    font-size: 1.2rem;
+  }
+}

@@ -1,0 +1,307 @@
+.qt,
+.qt-stack,
+.qt-side,
+.qt-layout,
+.qt label,
+.qt-line,
+.qt-paper,
+.qt-decision,
+.qt-decision label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.qt-layout {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: minmax(205px, 0.42fr) minmax(0, 1fr);
+  align-items: start;
+}
+.qt .card,
+.qt.card {
+  padding: clamp(14px, 2vw, 24px);
+}
+.qt-row,
+.qt-buttons,
+.qt button,
+.qt-item,
+.qt-item label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.qt-row,
+.qt-item {
+  justify-content: space-between;
+}
+.qt-row > *,
+.qt-buttons > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.qt .qt-check,
+.qt-decision .qt-check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+}
+.qt .qt-check input,
+.qt-decision .qt-check input,
+.qt-item input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.qt label,
+.qt-decision label {
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.qt button,
+.qt input:not([type='checkbox']),
+.qt select,
+.qt textarea {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  min-height: 42px;
+  background: var(--wash);
+  font: inherit;
+  color: inherit;
+  padding: 10px 13px;
+}
+.qt button {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.qt button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.qt button[aria-pressed='true'],
+.qt button.primary {
+  color: #0c2842;
+  background: #bddfff;
+  border-color: transparent;
+}
+.qt button[aria-pressed='true'] small {
+  color: #284862;
+}
+.qt button:hover {
+  border-color: var(--blue);
+}
+.qt svg {
+  width: 17px;
+  height: 17px;
+}
+.qt :is(input:not([type='checkbox']), select, textarea) {
+  min-width: 0;
+  width: 100%;
+}
+.qt textarea {
+  resize: vertical;
+}
+.qt select option {
+  color: CanvasText;
+  background: Canvas;
+}
+.qt .qt-line,
+.qt details {
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+}
+.qt summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.qt details[open] summary {
+  margin-bottom: 14px;
+}
+.qt .qt-line input[type='number'] {
+  max-width: 96px;
+}
+.qt .qt-pair,
+.qt-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
+}
+.qt .qt-side button,
+.qt-metrics button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+}
+.qt-metrics button strong {
+  font-size: 1.35rem;
+}
+.qt small,
+.qt-paper small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.qt-drill,
+.qt-side {
+  max-height: 540px;
+  overflow: auto;
+}
+.qt-drill .qt-row {
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.qt [role='alert'],
+.qt-test {
+  padding: 12px;
+  border: 1px solid #c58b40;
+  border-radius: 12px;
+}
+.quote-page {
+  margin: 0;
+  padding: clamp(12px, 5vw, 56px) 12px;
+  min-height: 100vh;
+  background: #eef3f8;
+  color: #132b44;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  color-scheme: light;
+}
+.quote-page * {
+  box-sizing: border-box;
+}
+#quote-root {
+  width: min(100%, 780px);
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.qt-paper,
+.qt-decision {
+  color-scheme: light;
+  background: white;
+  color: #152c43;
+  --muted: #53697d;
+  border: 1px solid #d4e0eb;
+  border-radius: 22px;
+  padding: clamp(18px, 4vw, 42px);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  box-shadow: 0 12px 36px #17334c0d;
+}
+.qt-paper header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce6ed;
+}
+.qt-paper .qt-mark {
+  display: grid;
+  place-items: center;
+  background: #163c64;
+  font-size: 24px;
+  font-weight: 750;
+  color: white;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+}
+.qt-paper :is(h1, p),
+.qt-decision h2 {
+  margin: 0;
+  color: inherit;
+}
+.qt-paper h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.2;
+}
+.qt-copy {
+  white-space: pre-wrap;
+}
+.qt-item {
+  border-top: 1px solid #dce6ed;
+  padding-top: 16px;
+}
+.qt-item label {
+  color: #19344f;
+}
+.qt-sum {
+  display: grid;
+  gap: 9px;
+  background: #edf5ff;
+  border-radius: 14px;
+  padding: 18px;
+  color: #163754;
+}
+.qt-sum b {
+  font-size: 23px;
+}
+.qt-decision input:not([type='checkbox']),
+.qt-decision select {
+  font: inherit;
+  border: 1px solid #9eb2c7;
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+  color: #132b44;
+  width: 100%;
+}
+.qt-action {
+  background: #134b85;
+  color: white;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 16px;
+}
+.qt-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 820px) {
+  .qt-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qt-side {
+    max-height: 250px;
+  }
+  .qt-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .qt-metrics button strong {
+    font-size: 17px;
+  }
+}
+@media print {
+  .qt-decision {
+    display: none;
+  }
+  .qt-paper {
+    box-shadow: none;
+    border: 0;
+  }
+  .quote-page {
+    background: white;
+  }
+}

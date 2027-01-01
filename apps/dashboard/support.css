@@ -1,0 +1,122 @@
+.support h2,
+.support h3,
+.sp-portal h1,
+.sp-portal h2,
+.sp-portal p,
+.support p {
+  margin: 0;
+}
+.support .qt-layout {
+  grid-template-columns: minmax(200px, 0.42fr) minmax(0, 1fr);
+}
+.support small,
+.sp-portal small {
+  line-height: 1.5;
+}
+.support .qt-side {
+  max-height: 70vh;
+  overflow: auto;
+}
+.support .qt-side button {
+  line-height: 1.4;
+}
+.support .qt button,
+.support .qt-buttons button {
+  font-size: 14px;
+}
+.sp-event,
+.sp-select {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+}
+.sp-event p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.sp-event[data-kind='Customer'] {
+  border-inline-start: 3px solid #66bfea;
+}
+.sp-event[data-kind='Reply'] {
+  border-inline-start: 3px solid #40bea4;
+}
+.sp-event[data-kind='Resolution'],
+.sp-event[data-kind='Internal'] {
+  border-inline-start: 3px solid #eaac5b;
+}
+.sp-select small {
+  display: block;
+}
+.sp-select br {
+  display: none;
+}
+.sp-select span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp-select:has(input:checked) {
+  border-color: #62b8db;
+}
+.sp-history {
+  display: grid;
+  gap: 10px;
+  max-height: 46vh;
+  overflow: auto;
+  align-content: start;
+}
+.sp-help[open] summary,
+.support details[open] summary {
+  margin-bottom: 12px;
+}
+.sp-help {
+  border-block: 1px solid var(--edge);
+  padding-block: 6px;
+}
+.sp-overdue {
+  color: #f6ac75;
+}
+.support .visit-fields input:not([type='checkbox']),
+.support textarea,
+.qt.sp-portal input,
+.qt.sp-portal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.support .qt-row input[type='search'] {
+  width: min(232px, 100%);
+}
+.sp-portal .sp-event {
+  background: white;
+}
+.sp-portal .qt-action {
+  font-weight: 600;
+}
+.sp-portal p,
+.sp-portal article {
+  overflow-wrap: anywhere;
+}
+.sp-portal fieldset {
+  margin: 0;
+}
+.support a {
+  color: var(--blue);
+}
+@media (max-width: 800px) {
+  .support .qt-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .support .qt-side {
+    max-height: 240px;
+  }
+  .support .visit-panel {
+    padding: 12px;
+  }
+  .support .qt-buttons {
+    gap: 7px;
+  }
+}

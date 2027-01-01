@@ -1,6 +1,8 @@
-# Upgrade Terra Desk from v0.4.0 to v0.5.0
+# Upgrade Terra Desk from v0.5.0 to v0.6.0
 
-This upgrade requires operator review. Migration 0026 adds Upwork routing and migration 0027 adds billing data. If you run an older version, follow the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.4.0/docs/UPGRADE.md) first. Schedule a maintenance window and prepare a rollback.
+Use a maintenance window. The weekly checker can detect v0.6.0 once published, but its installation worker refuses database and dependency changes. Start from v0.5.0. For older installations follow the [previous upgrade guide](https://github.com/Sorin-R/terra-desk/blob/v0.5.0/docs/UPGRADE.md) first.
+
+Migrations 0028–0037 add people, daily work, the shared inbox, social posts, quotes, visits, support, automation, commerce and the telephone pilot. Keep integrations paused until you have checked the data. Do not enrol a replacement owner or change the authenticator.
 
 ## Before you begin
 
@@ -12,11 +14,11 @@ This upgrade requires operator review. Migration 0026 adds Upwork routing and mi
 
 These examples use `terra-desk-local-trial`. If your original trial used `terra-desk-community-trial`, keep that exact name after `-p` throughout. Changing it points Docker at a different database.
 
-From the original unmodified checkout, run each command separately. Stop if a command fails.
+After the tag is published, from the original unmodified checkout, run each command separately. Stop if a command fails.
 
 ```sh
-git fetch origin tag v0.5.0
-git switch --detach v0.5.0
+git fetch origin tag v0.6.0
+git switch --detach v0.6.0
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml up -d --build --wait api worker qualifier dispatcher intake
 docker compose --env-file scripts/trial.env -p terra-desk-local-trial -f compose.yaml -f compose.trial.yaml exec -T api node --import tsx apps/api/issue.ts
 ```
@@ -33,6 +35,10 @@ Review the live Compose overlay and create the update directory under the operat
 
 Keep live and trial projects separate. Review the [live checklist](VPS.md#5-plan-a-live-deployment), rebuild your own production image with your site-specific settings, test it in isolation and replace services only during a maintenance window. Run the migration from the rebuilt image using your original live Compose configuration before switching the API. Confirm [Guided setup](GUIDED_SETUP.md) loads for the intended business and repeat the recovery rehearsal after upgrading. Keep incoming callbacks and outbound delivery under control so two workers cannot process the same messages.
 
-For a live rollback, disconnect newly enabled Stripe accounts before reverting the application. Keep the added tables and reconcile payments against Stripe. Never overwrite recent payments with a stale backup.
+## Acceptance and rollback
 
-If a trial upgrade fails, switch the checkout back to the recorded previous commit and repeat the build with the same project and volumes. Verify the dashboard before reopening access. If data or keys have changed unexpectedly, keep services offline and recover the matching database and keys from your verified snapshot into a separate environment. Revoke restored sessions and replace recovery credentials before allowing sign-in. Never restore over the only surviving copy.
+1. Confirm the original owner password and authenticator work. Check each business, an existing enquiry, contact details, the setup card and an earlier invoice. Compare dated payments, refunds and event counts against the pre-upgrade snapshot. Check the migration log for completion through 0037.
+2. Verify a signed-out browser cannot open the dashboard data. Check each staff role with a separate session. Test a fictional support request, private notes and a restricted portal. Confirm no extra jobs or repeated sends appear. Leave provider tokens, telephone testing and new automations disabled until reviewed.
+3. Take another encrypted backup and rehearse recovery separately. Enable one integration at a time and confirm its queue and event IDs before resuming normal processing.
+4. If migration fails, keep traffic paused. Preserve the failed database and logs. Restore the pre-upgrade database, roles, matching keys and private settings to a separate environment and run the recorded v0.5.0 image against that copy. Do not run old code against migrated tables or overwrite the only copy.
+5. If writes have resumed, reconcile intervening invoices, refunds, messages, consent changes, queued actions and provider events before switching back. Stop both sets of workers during reconciliation. Revoke restored sessions and rotate recovery credentials before reopening access. Verify sign-in, data and a single active worker set.

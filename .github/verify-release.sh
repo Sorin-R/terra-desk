@@ -25,6 +25,24 @@ cleanup() {
 }
 trap cleanup EXIT
 bash tests/install-check.sh
+python3 -B scripts/test_release_worker.py
+npm run build
+# Validate the committed archive, including the images used by the application.
+python3 - "$work/guide" <<'HANDBOOK'
+from pathlib import Path
+import json, sys, zipfile
+version = json.loads(Path('package.json').read_text())['version']
+guide = Path('apps/dashboard/public/help')
+out = Path(sys.argv[1])
+with zipfile.ZipFile(f'docs/How-to-use-Terra-Desk-v{version}.zip') as archive:
+    for name in archive.namelist():
+        target = (out / name).resolve()
+        if not target.is_relative_to(out.resolve()) or archive.read(name) != (guide / name).read_bytes():
+            raise SystemExit('Unexpected or stale handbook file')
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(archive.read(name))
+HANDBOOK
+node scripts/handbook/check.mjs "$work/guide"
 bash scripts/install.sh check
 bash scripts/vps.sh install
 bash scripts/vps.sh check-install
@@ -35,7 +53,7 @@ bash scripts/vps.sh stop
 echo 'PASS fresh installation and private trial sign-in'
 
 # Start from the previous stable release. The same project and volumes are reused.
-git archive c628fc982de630d0d715bb8a27706e1afcb3346d | tar -x -C "$work/old"
+git archive c6204cbf2adad5d5eed44b8656c61afb8ca527a2 | tar -x -C "$work/old"
 (
   cd "$work/old"
   dc up -d --build --wait api
@@ -50,11 +68,28 @@ const secret = new Secret({size: 20})
 const input = ['owner@example.test',randomBytes(24).toString('hex'),secret.base32,new TOTP({secret}).generate(),''].join('\n')
 execFileSync('node',['--import','tsx','apps/api/owner.ts','owner'],{input})
 ENROL
+  dc exec -T api node --import tsx --input-type=module <<'EXISTING'
+import { pool,transaction } from './packages/database/runtime.ts'
+import { seal } from './packages/database/shadow.ts'
+import { randomUUID } from 'node:crypto'
+const profile=randomUUID(),invoice=randomUUID(),business=randomUUID()
+await transaction(async db=>{
+ await db.query("INSERT INTO desk_setup(business,payload) VALUES('main',$1)",[seal({card:{email:'practice@example.test',phone:'',logo:''},step:3,checked:[],finished:false},'setup:main')])
+ await db.query("INSERT INTO businesses(id,name) VALUES($1,'Previous studio')",[business])
+ await db.query("INSERT INTO billing_profiles(id,business,mode,account) VALUES($1,$2,'sandbox','acct_previous')",[profile,business])
+ await db.query("INSERT INTO billing_records(profile,id,kind,payload) VALUES($1,$2,'invoice',$3)",[profile,invoice,seal({id:invoice,kind:'invoice',paid:5000,refunded:0},'bill:'+profile+':'+invoice)])
+ await db.query("INSERT INTO billing_events(profile,event,reference) VALUES($1,'evt_previous','in_previous')",[profile])
+})
+await pool.end()
+EXISTING
 )
 snapshot() {
   dc exec -T db psql -XAt -U postgres -d desk -v ON_ERROR_STOP=1 -c "
-    SELECT encode(payload,'hex'),encode(browser_login,'hex'),encode(secret,'hex')
-    FROM shadow_enquiries CROSS JOIN owner_mfa WHERE shadow_enquiries.id='abf8ae0f-9f9e-41be-8835-02e8d17d4a15'"
+    SELECT encode(e.payload,'hex'),encode(browser_login,'hex'),encode(secret,'hex'),
+           encode(s.payload,'hex'),encode(r.payload,'hex'),b.event,b.reference
+    FROM shadow_enquiries e CROSS JOIN owner_mfa CROSS JOIN desk_setup s
+    CROSS JOIN billing_records r JOIN billing_events b USING(profile)
+    WHERE e.id='abf8ae0f-9f9e-41be-8835-02e8d17d4a15'"
 }
 before=$(snapshot)
 [[ -n "$before" ]]
@@ -64,15 +99,8 @@ openssl rand -hex 32 | backup_check --passphrase-stdin
 dc up -d --build --wait api
 [[ "$(snapshot)" = "$before" ]]
 [[ "$(dc exec -T api node --import tsx apps/api/owner.ts status)" == browser ]]
-echo 'PASS upgrade from v0.4.0 with original encrypted enquiry, owner and authenticator'
+echo 'PASS upgrade from v0.5.0 with original encrypted enquiry, owner, authenticator, settings and payment'
 dc exec -T -e DESK_BILLING_FIXTURE=isolated api node node_modules/vitest/vitest.mjs run tests/billing-database.test.ts --no-cache --configLoader runner --no-fsModuleCache
-dc exec -T api node --import tsx --input-type=module <<'PROFILE'
-import { pool } from './packages/database/runtime.ts'
-import { seal } from './packages/database/shadow.ts'
-const state={card:{email:'practice@example.test',phone:'',logo:''},step:3,checked:[],finished:false}
-await pool.query("INSERT INTO desk_setup(business,payload) VALUES('main',$1)",[seal(state,'setup:main')])
-await pool.end()
-PROFILE
 openssl rand -hex 32 | backup_check --passphrase-stdin
 source .github/verify-ops.sh
 OWNER_TEST_PROJECT="$project" TEST_RECOVERY=yes TEST_PREPARATION=yes node tests/browser-owner.mjs

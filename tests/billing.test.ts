@@ -240,7 +240,15 @@ it('requires an exact recipient before sending an invoice and confirms an eligib
       retrieve: async () => ({ ...invoice, livemode: true, customer_email: 'other@example.test' }),
       sendInvoice,
     },
-    charges: { retrieve: async () => ({ amount: 5000, id: 'ch_demo', amount_refunded: 0 }) },
+    charges: {
+      retrieve: async () => ({
+        amount: 5000,
+        id: 'ch_demo',
+        amount_refunded: 0,
+        currency: 'gbp',
+        customer: client.stripe,
+      }),
+    },
     refunds: { create },
   })
   await expect(deliver(s, b, client, 'live', 'send', randomUUID())).rejects.toThrow('recipient')

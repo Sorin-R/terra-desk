@@ -1,3 +1,4 @@
+import { code } from '../../packages/contracts/region.ts'
 import Stripe from 'stripe'
 import { safeLink, type Bill, type Client, type Mode } from '../../packages/contracts/billing.ts'
 
@@ -86,7 +87,7 @@ export async function createDraft(stripe: Gateway, b: Bill, c: Client) {
       pending_invoice_items_behavior: 'exclude',
       days_until_due: b.days,
       auto_advance: false,
-      currency: 'gbp',
+      currency: code(b).toLowerCase(),
       description: b.description,
       metadata: { desk_bill: b.id, desk_project: b.project, desk_kind: b.type },
     },
@@ -99,7 +100,7 @@ function validate(invoice: Stripe.Invoice, b: Bill, c: Client, mode: Mode) {
   if (
     invoice.id !== b.stripe ||
     invoice.customer !== c.stripe ||
-    invoice.currency !== 'gbp' ||
+    invoice.currency !== code(b).toLowerCase() ||
     invoice.livemode !== (mode === 'live') ||
     invoice.total !== b.amount ||
     invoice.metadata?.desk_bill !== b.id
@@ -137,7 +138,7 @@ export async function finalise(stripe: Gateway, b: Bill, c: Client, mode: Mode) 
       {
         invoice: b.stripe,
         customer: c.stripe,
-        currency: 'gbp',
+        currency: code(b).toLowerCase(),
         unit_amount_decimal: Stripe.Decimal.from(line.unit),
         quantity: line.quantity,
         description: line.name,
@@ -175,6 +176,7 @@ export async function syncBill(stripe: Gateway, b: Bill, c: Client, mode: Mode):
           .list({ invoice: b.stripe, limit: 100 })
           .autoPagingToArray({ limit: 1000 })
   let failed = false
+  const movements: NonNullable<Bill['movements']> = []
   for (const row of payments) {
     if (row.status === 'open' && invoice.status === 'open' && row.payment.payment_intent) {
       const pi = row.payment.payment_intent
@@ -182,6 +184,12 @@ export async function syncBill(stripe: Gateway, b: Bill, c: Client, mode: Mode):
       failed ||= current.status === 'requires_payment_method' && !!current.last_payment_error
     }
     if (row.status !== 'paid') continue
+    if (row.amount_paid && row.status_transitions?.paid_at)
+      movements.push({
+        reference: row.id,
+        amount: row.amount_paid,
+        at: row.status_transitions.paid_at * 1000,
+      })
     const { charge, payment_intent: pi } = row.payment
     if (charge) charges.add(typeof charge === 'string' ? charge : charge.id)
     if (pi) {
@@ -191,34 +199,43 @@ export async function syncBill(stripe: Gateway, b: Bill, c: Client, mode: Mode):
       if (latest) charges.add(typeof latest === 'string' ? latest : latest.id)
     }
   }
+  let disputed = false
   let refunded = 0,
     refundPending = false
   for (const id of charges) {
     const charge = await stripe.charges.retrieve(id)
-    if (charge.currency !== 'gbp' || charge.customer !== c.stripe)
+    if (charge.currency !== code(b).toLowerCase() || charge.customer !== c.stripe)
       fail('Unexpected payment details.')
+    disputed ||= !!charge.disputed
     if (charge.amount_refunded || b.refundPending || charge.refunded) {
       const refunds = await stripe.refunds
         .list({ charge: id, limit: 100 })
         .autoPagingToArray({ limit: 1000 })
       for (const r of refunds) {
-        if (r.status === 'succeeded') refunded += r.amount
+        if (r.status === 'succeeded') {
+          refunded += r.amount
+          if (r.created)
+            movements.push({ reference: r.id, at: r.created * 1000, amount: -r.amount })
+        }
         if (r.status === 'pending' || r.status === 'requires_action') refundPending = true
       }
     }
   }
   return {
     ...b,
+    movements,
     charges: [...charges],
     intentIds: [...intents],
     refunded,
+    disputed,
     refundPending,
     failed,
     paid: invoice.amount_paid,
     remaining: invoice.amount_remaining,
-    status: invoice.status ?? 'open',
+    status: invoice.status ?? 'unknown',
     number: invoice.number ?? '',
     due: (invoice.due_date ?? 0) * 1000,
+    issued: (invoice.status_transitions.finalized_at ?? 0) * 1000 || b.issued || b.created,
     paidAt: (invoice.status_transitions.paid_at ?? 0) * 1000,
     link: safeLink(invoice.hosted_invoice_url),
     pdf: safeLink(invoice.invoice_pdf, true),
@@ -245,7 +262,13 @@ export async function deliver(
     )
       fail('Use Stripe to review this refund.')
     const charge = await stripe.charges.retrieve(b.charges[0]!)
-    if (charge.amount !== b.amount || charge.amount_refunded || charge.disputed)
+    if (
+      charge.currency !== code(b).toLowerCase() ||
+      charge.customer !== c.stripe ||
+      charge.amount !== b.amount ||
+      charge.amount_refunded ||
+      charge.disputed
+    )
       fail('Review this charge in Stripe.')
     const r = await stripe.refunds.create(
       { charge: charge.id, amount: b.amount },

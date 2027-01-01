@@ -48,7 +48,7 @@ async function check(url, shot) {
     ]
   })
   console.log(results)
-  assert.deepEqual(results, [109, 93, 0, []])
+  assert.deepEqual(results, [123, 103, 0, []])
   if (shot && process.env.GUIDE_PREVIEW) await page.screenshot({ path: 'guide-desktop.png' })
   await page.getByRole('searchbox').fill('deposit')
   assert.ok((await page.locator('article:visible').count()) >= 2)
@@ -116,7 +116,7 @@ try {
   await check(origin + '/help/index.html', false)
   const upgrade=await ctx.newPage()
   const requests=[]
-  const test={tag:'v99.0.0',version:'v0.5.0',commit:'a'.repeat(40),notes:'Example release notes',checked:Date.now(),phase:'idle',request:''}
+  const test={tag:'v99.0.0',version:'v'+JSON.parse(await readFile('package.json','utf8')).version,commit:'a'.repeat(40),notes:'Example release notes',checked:Date.now(),phase:'idle',request:''}
   await upgrade.route('**/v1/agent/updates',r=>{
     if(r.request().method()==='GET')return r.fulfill({json:{state:test}})
     requests.push(r.request().postDataJSON())
@@ -133,13 +133,18 @@ try {
   upgrade.once('dialog',dia=>dia.accept())
   await Promise.all([upgrade.waitForResponse(r=>r.url().endsWith('/agent/updates')&&r.request().method()==='POST'),pick('Install update').click()])
   assert.deepEqual(requests,[{op:'install',tag:test.tag,commit:test.commit}])
-  test.tag='v0.4.0'
+  test.tag=test.version
+  await upgrade.reload()
+  await upgrade.getByText('No newer stable release found.').waitFor()
+  assert.equal(await pick('Install update').count(),0)
+  assert.equal(requests.length,1)
+  test.tag='v0.5.0'
   await upgrade.reload()
   await upgrade.getByText('No newer stable release found.').waitFor()
   await pick('Check for updates').click()
   await upgrade.waitForTimeout(350)
   assert.equal(requests[1]?.op,'check')
-  console.log('Update prompt, snooze, cancel, install approval, older release and manual check passed')
+  console.log('Update prompt, snooze, cancel, install approval, same and older releases and manual check passed')
   assert.deepEqual(errors, [])
   console.log('Help centre passed')
 } finally {

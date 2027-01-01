@@ -15,6 +15,9 @@ afterEach(() => {
 
 it('compares only stable Desk tags, component by component', () => {
   expect(stable(installed)).toBe(true)
+  expect(isNewer('v0.6.0','v0.5.0')).toBe(true)
+  expect(isNewer('v0.6.0','v0.6.0')).toBe(false)
+  expect(isNewer(installed)).toBe(false)
   expect(isNewer(tag, 'v0.2.9')).toBe(true)
   expect(isNewer('v1.0.0', tag)).toBe(true)
   expect(isNewer('v1.0.11', 'v1.0.10')).toBe(true)

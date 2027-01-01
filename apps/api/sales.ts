@@ -1,3 +1,5 @@
+import { grouped, purchases, sharedSettings, customerList } from './purchases.ts'
+import { runTool } from './agent-policy.ts'
 import { businessOf } from './business.ts'
 import { businessFor } from '../../packages/database/accounts.ts'
 import { randomUUID } from 'node:crypto'
@@ -103,7 +105,9 @@ function unpack(r: RecordRow, settings: Settings) {
     (content.quoteForm ? content.customer?.name : content.source.name) ||
     address ||
     'Unknown customer'
-  const lastQuote: {body:string;total:number|null}|null=r.estimate?open(r.estimate,'estimate:'+r.id):null
+  const lastQuote: { body: string; total: number | null } | null = r.estimate
+    ? open(r.estimate, 'estimate:' + r.id)
+    : null
   const item: Opportunity = {
     id: r.id,
     revision: r.revision ?? 0,
@@ -128,8 +132,8 @@ function unpack(r: RecordRow, settings: Settings) {
     eligible: r.eligible,
     deal: state,
     lastReply,
-    quote: lastQuote?.body??null,
-    quoteTotal: lastQuote?.total??null,
+    quote: lastQuote?.body ?? null,
+    quoteTotal: lastQuote?.total ?? null,
   }
   return { item, content, product }
 }
@@ -186,15 +190,23 @@ async function previous(item: Opportunity, config: AgentConfig) {
     reply: r.answer ? open(r.answer, r.reply_id).body : '',
   }))
 }
+export async function messageOpportunities(
+  db: Pick<typeof pool, 'query'>,
+  business: string,
+  settings: Settings,
+) {
+  const { rows } = await db.query<RecordRow>(
+    rowsSQL + ' AND b.business=$1 ORDER BY e.received DESC',
+    [business],
+  )
+  return rows.map((r) => unpack(r, settings).item)
+}
 export function salesRoutes(app: FastifyInstance) {
   const path = '/v1/agent/sales'
   app.get(path, async (req): Promise<SalesData> => {
     const business = businessOf(req)
     const settings = await current(pool, false, business)
-    const { rows } = await pool.query<RecordRow>(
-      rowsSQL + ' AND b.business=$1 ORDER BY e.received DESC',
-      [business],
-    )
+    const opportunities = await messageOpportunities(pool, business, settings)
     const {
       rows: [usage],
     } = await pool.query(
@@ -205,7 +217,13 @@ export function salesRoutes(app: FastifyInstance) {
       ...usage,
       today: reminderDate(new Date().toISOString(), 0),
       options: settings.config.sales,
-      deals: rows.map((r) => unpack(r, settings).item),
+      labels: (await sharedSettings(business)).pipeline.labels,
+      deals: grouped(
+        await purchases(business),
+        opportunities,
+        await customerList(pool, business),
+        business,
+      ),
     }
   })
   app.get(path + '/:id', async (req) => {
@@ -225,8 +243,19 @@ export function salesRoutes(app: FastifyInstance) {
       version.extend({ deal }).safeParse(req.body).data ??
       fail('Check the deal details, follow-up date and value.')
     return transaction(async (db) => {
+      if (
+        (
+          await db.query('SELECT FROM purchase_messages WHERE message=$1 AND business=$2', [
+            id,
+            businessOf(req),
+          ])
+        ).rowCount
+      )
+        fail('Edit the linked opportunity in Sales.', 409)
       const { item } = await read(id, db)
       check(item, input)
+      if ((input.deal.currency ?? 'GBP') !== (item.deal.currency ?? 'GBP'))
+        fail('The currency is fixed for this deal.', 409)
       if (closed(input.deal.stage)) input.deal.remind = null
       const { rowCount } = await db.query(
         `INSERT INTO sales_deals(id,payload) VALUES($1,$2) ON CONFLICT(id)
@@ -271,8 +300,10 @@ export function salesRoutes(app: FastifyInstance) {
         fail((e as Error).message)
       }
       const history = input.memory && cfg.sales.memory ? await previous(item, cfg) : []
-      const output = await generate(cfg, item.channel, content, product, input, history, key).catch(
-        () => fail('No usable draft returned. Check OpenAI or prepare the reply manually.', 503),
+      const output = await runTool(item.business, 'draft', id, () =>
+        generate(cfg, item.channel, content, product, input, history, key).catch(() =>
+          fail('No usable draft returned. Check OpenAI or prepare the reply manually.', 503),
+        ),
       )
       await transaction(async (db) => {
         const fresh = await read(id, db)

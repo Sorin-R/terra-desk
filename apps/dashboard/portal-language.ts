@@ -1,0 +1,91 @@
+import type { Language } from '../../packages/contracts/region.ts'
+const labels: Record<string, [string, string]> = {
+  'Private access': ['Accès privé', 'Acces privat'],
+  'Client portal': ['Portail client', 'Portal pentru clienți'],
+  'Enter the access code you received separately from your invitation.': [
+    'Saisissez le code reçu séparément de votre invitation.',
+    'Introduceți codul de acces primit separat de invitație.',
+  ],
+  'Access code': ['Code d’accès', 'Cod de acces'],
+  'Checking…': ['Vérification…', 'Se verifică…'],
+  'Open portal': ['Ouvrir le portail', 'Deschide portalul'],
+  'Lock portal': ['Verrouiller', 'Blochează portalul'],
+  'Welcome,': ['Bienvenue,', 'Bun venit,'],
+  'Would you like to leave a review?': [
+    'Souhaitez-vous laisser un avis ?',
+    'Doriți să scrieți o recenzie?',
+  ],
+  'How did we do?': ['Notre prestation vous a-t-elle satisfait ?', 'Cum a fost experiența?'],
+  'Optional and private. Nothing is published.': [
+    'Facultatif et privé. Rien ne sera publié.',
+    'Opțional și privat. Nu se publică nimic.',
+  ],
+  Rating: ['Note', 'Evaluare'],
+  'Select a rating': ['Choisir une note', 'Alegeți o notă'],
+  'of 5': ['sur 5', 'din 5'],
+  'Your review': ['Votre avis', 'Recenzia dvs.'],
+  Comments: ['Commentaires', 'Comentarii'],
+  'I need someone to follow up on a problem': [
+    'Je souhaite être contacté au sujet d’un problème',
+    'Doresc să fiu contactat în legătură cu o problemă',
+  ],
+  'Submit review': ['Envoyer mon avis', 'Trimite recenzia'],
+  'Send feedback': ['Envoyer mes commentaires', 'Trimite evaluarea'],
+  'Feedback invitations are switched off.': [
+    'Les demandes d’avis sont désactivées.',
+    'Invitațiile la evaluare sunt dezactivate.',
+  ],
+  'Stop feedback and review invitations': [
+    'Ne plus recevoir de demandes d’avis',
+    'Oprește invitațiile la evaluări și recenzii',
+  ],
+  'Shared with me': ['Documents partagés', 'Documente partajate'],
+  'Support requests': ['Demandes d’assistance', 'Solicitări de asistență'],
+  Refresh: ['Actualiser', 'Actualizează'],
+  'No documents have been shared yet.': [
+    'Aucun document partagé pour le moment.',
+    'Nu există încă documente partajate.',
+  ],
+  'Download file': ['Télécharger le fichier', 'Descarcă fișierul'],
+  'Open Stripe invoice ↗': ['Ouvrir la facture Stripe ↗', 'Deschide factura Stripe ↗'],
+  'Request a change': ['Demander une modification', 'Solicită o modificare'],
+  'Ask for help': ['Demander de l’aide', 'Cere ajutor'],
+  'Clear selection': ['Effacer la sélection', 'Șterge selecția'],
+  Subject: ['Objet', 'Subiect'],
+  Message: ['Message', 'Mesaj'],
+  'A member of the team will review your request. Leave out passwords and payment details.': [
+    'Notre équipe examinera votre demande. Ne communiquez aucun mot de passe ni renseignement bancaire.',
+    'Echipa noastră va analiza solicitarea. Nu includeți parole sau date de plată.',
+  ],
+  'Send request': ['Envoyer la demande', 'Trimite solicitarea'],
+  Resolved: ['Résolue', 'Rezolvată'],
+  Open: ['Ouverte', 'Deschisă'],
+  Team: ['Équipe', 'Echipă'],
+  You: ['Vous', 'Dvs.'],
+  'Follow-up': ['Suite de la demande', 'Mesaj suplimentar'],
+  'Reopen with reply': ['Répondre et rouvrir', 'Redeschide prin răspuns'],
+  Reply: ['Répondre', 'Răspunde'],
+  'Message received. Check here for a reply.': [
+    'Message reçu. La réponse apparaîtra ici.',
+    'Mesaj primit. Verificați aici răspunsul.',
+  ],
+  'Thank you. Your response was received.': [
+    'Merci. Votre réponse a été reçue.',
+    'Vă mulțumim. Am primit răspunsul.',
+  ],
+  Invoice: ['Facture', 'Factură'],
+  Milestone: ['Étape', 'Etapă'],
+  Quote: ['Devis', 'Ofertă'],
+  Booking: ['Réservation', 'Rezervare'],
+  File: ['Fichier', 'Fișier'],
+  'Open the complete link from your contact.': [
+    'Ouvrez le lien complet reçu de votre contact.',
+    'Deschideți linkul complet primit de la persoana de contact.',
+  ],
+  'Could not complete your request.': [
+    'Impossible de traiter votre demande.',
+    'Solicitarea nu a putut fi procesată.',
+  ],
+}
+export const translate = (language: Language, original: string) =>
+  language === 'en-GB' ? original : (labels[original]?.[language === 'fr-FR' ? 0 : 1] ?? original)

@@ -334,7 +334,9 @@ test('Private skills, five shadow channels, reviews, outcomes, errors and retent
   expect(await noMemory.json()).toMatchObject({ context: 0, kind: 'followup' })
   await waitForBudget(page)
   await page.goto('/#reports')
-  await expect(page.getByText('£1,750.00')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Booked sales £1,750.00 1 record', exact: true }),
+  ).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/#skills')
   await expect(button('New skill')).toBeVisible()

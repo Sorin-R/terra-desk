@@ -1,0 +1,102 @@
+.shared .card details,
+.shared .card form,
+.sh-options,
+.sh-pair {
+  min-width: 0;
+}
+.shared details[open] {
+  display: grid;
+  gap: 12px;
+}
+.shared details[open]::details-content {
+  display: grid;
+  gap: 12px;
+}
+.shared .card input,
+.shared .card select,
+.shared textarea {
+  width: 100%;
+  min-width: 0;
+}
+.shared .card label.people-check {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  cursor: pointer;
+}
+.shared .card input[type='checkbox'] {
+  width: 18px;
+  flex: none;
+}
+.shared textarea {
+  font: inherit;
+  color: inherit;
+  line-height: 1.5;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 12px;
+  resize: vertical;
+}
+.sh-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sh-options {
+  display: grid;
+  gap: 12px;
+  max-height: 350px;
+  overflow: auto;
+  padding: 8px 4px;
+}
+.sh-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 250px;
+  overflow: auto;
+}
+.sh-warning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.sh-warning button {
+  margin-left: auto;
+}
+.shared button svg,
+.shared summary svg {
+  height: 17px;
+  width: 17px;
+}
+.shared .people-item small {
+  line-height: 1.45;
+}
+.shared .people-item {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.shared .people-item > * {
+  white-space: normal;
+}
+.shared .people-toolbar span,
+.shared .people-toolbar small {
+  font-size: 13px;
+  background: var(--wash);
+  border-radius: 9px;
+  padding: 8px;
+}
+@media (max-width: 620px) {
+  .sh-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shared .people-toolbar select {
+    width: 100%;
+  }
+}

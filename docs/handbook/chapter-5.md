@@ -1,6 +1,6 @@
 # Businesses and connections
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-4.md) · [Next](chapter-6.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-4.md) · [Next](chapter-6.md)
 
 Connect only accounts you control. Keep credentials out of screenshots, skill text and support messages.
 

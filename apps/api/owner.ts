@@ -46,6 +46,7 @@ async function run() {
     )
     if (!saved.rowCount) throw Error()
     await db.query('DELETE FROM sessions')
+    await db.query('DELETE FROM team_sessions')
     await db.query('DELETE FROM access_codes')
   })
   console.log('Owner saved. Previous sessions and access codes were revoked.')

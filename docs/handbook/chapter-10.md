@@ -1,6 +1,6 @@
 # Stripe and invoicing
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-9.md) · [Next](chapter-11.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-9.md) · [Next](chapter-11.md)
 
 Practise with fictional details in Sandbox. Stripe processes the payment and Desk tracks the project.
 

@@ -1,6 +1,6 @@
 # Find your way around
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-1.md) · [Next](chapter-3.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-1.md) · [Next](chapter-3.md)
 
 The examples use Willow Studio and its fictional customer, Example Studio. Orange frames mark the control to look for.
 

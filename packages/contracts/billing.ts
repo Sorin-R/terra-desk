@@ -1,3 +1,4 @@
+import { code, currency, language, byCurrency } from './region.ts'
 import { z } from 'zod'
 
 const label = z
@@ -22,6 +23,8 @@ export const clientInput = z.strictObject({
     .optional(),
 })
 export const projectInput = z.strictObject({
+  currency: currency.optional(),
+  language: language.optional(),
   client: z.uuid(),
   name: label,
   total: pence,
@@ -29,6 +32,7 @@ export const projectInput = z.strictObject({
   accepted: z.literal(true),
 })
 export const invoiceInput = z.strictObject({
+  currency: currency.optional(),
   project: z.uuid(),
   description: label,
   type: z.enum(['Deposit', 'Milestone', 'Final', 'Invoice']),
@@ -80,6 +84,7 @@ export type Project = z.infer<typeof projectInput> & {
 export type Bill = z.infer<typeof invoiceInput> & {
   kind: 'invoice'
   id: string
+  language?: import('./region.ts').Language | undefined
   created: number
   stripe: string
   number: string
@@ -91,11 +96,14 @@ export type Bill = z.infer<typeof invoiceInput> & {
   remaining: number
   refunded: number
   sent: number
+  issued?: number
   paidAt: number
+  movements?: { at: number; amount: number; reference: string }[]
   error: boolean
   charges: string[]
   intentIds: string[]
   failed?: boolean
+  disputed?: boolean
   refundPending: boolean
   checked: number
 }
@@ -131,6 +139,7 @@ export function state(b: Bill, now = Date.now()) {
   return 'Incomplete'
 }
 export function totals(bills: Bill[], now = Date.now()) {
+  if (byCurrency(bills).length > 1) throw Error('Select a single currency.')
   let paid = 0,
     refunds = 0,
     outstanding = 0,
@@ -169,6 +178,12 @@ export function progress(project: Project, bills: Bill[]) {
   return { stage, unbilled, paid, settled, deposit, remaining: project.total - paid }
 }
 export function validBill(project: Project, items: Bill[], input: z.infer<typeof invoiceInput>) {
+  if (
+    code(project) !== code(input) ||
+    items.some((b) => b.project === project.id && code(b) !== code(project))
+  )
+    return false
+  if (code(project) !== 'GBP' && input.lines?.some((l) => l.vat !== 'none')) return false
   const p = progress(project, items)
   if (
     input.lines &&

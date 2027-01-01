@@ -81,6 +81,7 @@ export type ReceivedMetrics = Partial<
 >
 export type ShadowSummary = {
   qualified: number
+  socialQualified?: number
   receivedByChannel: ReceivedMetrics
   pendingByChannel?: Partial<Record<InboxChannel | 'upwork', number>>
   meta: {

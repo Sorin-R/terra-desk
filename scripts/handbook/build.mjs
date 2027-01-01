@@ -5,7 +5,7 @@ import { crc32, deflateRawSync } from 'node:zlib'
 import assert from 'node:assert/strict'
 const src = 'scripts/handbook/',
   dest = 'apps/dashboard/public/help/',
-  version = '0.5.0'
+  version = JSON.parse(await readFile('package.json', 'utf8')).version
 const github = 'https://github.com/Sorin-R/terra-desk'
 const archive = 'How-to-use-Terra-Desk-v' + version + '.zip'
 const download = 'https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/' + archive
@@ -16,7 +16,7 @@ const commands = {
   download: [
     'git clone ' + github + '.git',
     'cd terra-desk',
-    'git checkout --detach v0.5.0',
+    'git checkout --detach v' + version,
   ],
   preflight: ['bash scripts/install.sh check'],
   launch: ['bash scripts/install.sh start'],
@@ -113,7 +113,7 @@ const pic = (t) =>
   t.shot +
   '" alt="' +
   h(t.title) +
-  ' in Terra Desk, with the relevant control outlined in orange" ' +
+  ' in Terra Desk" ' +
   (t.shot.endsWith('/mobile.webp') ? 'width="390" height="844"' : 'width="1360" height="900"') +
   '><span>Enlarge screenshot ↗</span></button>'
 function render(t) {
@@ -195,7 +195,7 @@ const summary =
   download +
   ') · [Interactive guide](https://terraconnect.co.uk/terra-desk/guide/) · [Source repository](' +
   github +
-  ')\n\nExtract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Orange outlines mark the control to use. The screenshots use fictional data.\n\n**First visit?** Start with [installation and sign-in](chapter-1.md), then [guided setup](chapter-3.md). The trial uses samples. Live connections, AI and Stripe need a separately configured installation.\n\n![Terra Desk overview with Unified Inbox highlighted](../../' +
+  ')\n\nExtract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Where shown, orange outlines mark the control to use. The screenshots use fictional data.\n\n**First visit?** Start with [installation and sign-in](chapter-1.md), then [guided setup](chapter-3.md). The trial uses samples. Live connections, AI and Stripe need a separately configured installation.\n\n![Terra Desk overview with Unified Inbox highlighted](../../' +
   dest +
   'img/inbox.webp)\n\n## All chapters\n\n'
 await writeFile(

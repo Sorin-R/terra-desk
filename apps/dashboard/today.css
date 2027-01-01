@@ -1,0 +1,79 @@
+.day-columns,
+.day-list,
+.day-review {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+.day-columns {
+  grid-template-columns: minmax(0, 1.85fr) minmax(260px, 1fr);
+}
+.day-panel .day-list {
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  align-items: stretch;
+  overflow: visible;
+}
+.day-panel .day-kind {
+  font-size: 12px;
+  color: var(--blue);
+  background: var(--wash);
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+.day-panel .day-line h3 {
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.day-panel textarea {
+  font: inherit;
+  color: inherit;
+  line-height: 1.5;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 12px;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+}
+.day-panel .card details {
+  min-width: 0;
+}
+.day-panel .day-proposal {
+  border-color: var(--blue);
+}
+.day-panel button svg,
+.day-panel summary svg {
+  width: 17px;
+  height: 17px;
+}
+.day-panel small {
+  line-height: 1.5;
+}
+.day-panel .day-connect a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.day-panel .card form {
+  margin: 10px 0;
+}
+.day-panel input[type='datetime-local'] {
+  color-scheme: dark;
+}
+:root[data-mode='light'] .day-panel input[type='datetime-local'] {
+  color-scheme: light;
+}
+@media (max-width: 900px) {
+  .day-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

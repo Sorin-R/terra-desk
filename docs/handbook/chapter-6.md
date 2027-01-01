@@ -1,6 +1,6 @@
 # Unified Inbox
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-5.md) · [Next](chapter-7.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-5.md) · [Next](chapter-7.md)
 
 Find the right conversation and check its destination before you reply.
 

@@ -127,6 +127,11 @@ backup_check() (
     "${psql[@]}" -c "SELECT 'setup:' || business,encode(payload,'hex'),'' FROM desk_setup" \
       </dev/null >> "$work/records"
   fi
+  if [[ "$("${psql[@]}" -c "SELECT to_regclass('public.billing_records') IS NOT NULL" </dev/null)" == t ]]; then
+    "${psql[@]}" -c "SELECT 'bill:' || profile || ':' || id,encode(payload,'hex'),kind FROM billing_records
+      UNION ALL SELECT 'billing-keys:' || id,encode(credentials,'hex'),'' FROM billing_profiles WHERE credentials IS NOT NULL" \
+      </dev/null >> "$work/records"
+  fi
   cp scripts/verify-recovery.mjs "$work/verify.mjs"
   tar -C "$work" -cf - verify.mjs records keys.tar | docker run --rm -i --network none \
     --read-only --log-driver none --tmpfs /check:rw,size=64m --entrypoint sh "$key_image" \

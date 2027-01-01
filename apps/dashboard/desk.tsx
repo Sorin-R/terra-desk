@@ -1,3 +1,14 @@
+import { Receptionist } from './phone.tsx'
+import { CommerceDesk } from './commerce.tsx'
+import { Automation } from './automation.tsx'
+import { SupportDesk } from './support.tsx'
+import { Visits } from './visits.tsx'
+import PerformanceReport from './performance.tsx'
+import SocialSettings from './social.tsx'
+import { DailyPage } from './today.tsx'
+import { People, StaffWorkspace } from './people.tsx'
+import { TeamLogin } from './team-login.tsx'
+import type { Staff } from '../../packages/contracts/people.ts'
 import { SettingsShortcuts } from './settings-shortcuts.tsx'
 import { trial, live, preparing, connectionsPaused } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness, switchBusiness } from './business.ts'
@@ -67,13 +78,19 @@ const SalesReport = React.lazy(async () => ({ default: (await import('./sales.ts
 const SalesNotice = React.lazy(async () => ({ default: (await import('./sales.tsx')).SalesNotice }))
 const SkillsPage = React.lazy(async () => ({ default: (await import('./agent.tsx')).SkillsPage }))
 const AgentReport = React.lazy(async () => ({ default: (await import('./agent.tsx')).AgentReport }))
-const Connections = React.lazy(async () => ({ default: (await import('./connections.tsx')).Connections }))
+const Connections = React.lazy(async () => ({
+  default: (await import('./connections.tsx')).Connections,
+}))
 const ReviewPane = React.lazy(async () => ({ default: (await import('./review.tsx')).ReviewPane }))
 const Ledger = React.lazy(async () => ({ default: (await import('./review.tsx')).Ledger }))
 const Pilot = React.lazy(async () => ({ default: (await import('./pilot.tsx')).Pilot }))
-const InboxReport = React.lazy(async () => ({ default: (await import('./inbox-metrics.tsx')).InboxReport }))
+const InboxReport = React.lazy(async () => ({
+  default: (await import('./inbox-metrics.tsx')).InboxReport,
+}))
 const Hostinger = React.lazy(async () => ({ default: (await import('./shadow.tsx')).Hostinger }))
-const HostingerOverview = React.lazy(async () => ({ default: (await import('./shadow.tsx')).HostingerOverview }))
+const HostingerOverview = React.lazy(async () => ({
+  default: (await import('./shadow.tsx')).HostingerOverview,
+}))
 
 // Keep navigation usable if a view's chunk is unavailable after a deployment.
 class View extends React.Component<React.PropsWithChildren> {
@@ -87,7 +104,9 @@ class View extends React.Component<React.PropsWithChildren> {
         {this.state.failed ? (
           <div className="blank" role="alert">
             This view could not be loaded.
-            <button className="ag-link" onClick={() => location.reload()}>Reload Desk</button>
+            <button className="ag-link" onClick={() => location.reload()}>
+              Reload Desk
+            </button>
           </div>
         ) : (
           <React.Suspense fallback={<div role="status">Loading view…</div>}>
@@ -129,6 +148,7 @@ function Brand() {
 }
 function Login() {
   const browser = location.protocol === 'https:'
+  const [team, setTeam] = useState(false)
   const [recovering, setRecovering] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -153,6 +173,7 @@ function Login() {
       else if (e.message.includes('authenticator')) setSecond(true)
     },
   })
+  if (team) return <TeamLogin close={() => setTeam(false)} />
   return (
     <main className="welcome">
       <div className="access">
@@ -281,6 +302,11 @@ function Login() {
           <small>
             {remember ? 'Use only on a private device.' : 'You’ll be signed out after one hour.'}
           </small>
+          {browser && live && (
+            <button type="button" onClick={() => setTeam(true)}>
+              Staff sign in or join
+            </button>
+          )}
           {browser && !preparing && (
             <button
               className="forgot-password"
@@ -362,20 +388,38 @@ const links = [
   { name: 'Reports', Icon: ChartNoAxesColumn },
 ]
 const tabs = primaryBusiness
-  ? ['Overview', 'Enquiries', 'Contacts', 'Sales', 'Invoices', 'Reports', 'Skills']
-  : ['Overview', 'Sales', 'Invoices', 'Reports', 'Skills']
+  ? ['Overview', 'Today', 'Enquiries', 'Contacts', 'Sales', 'Jobs', 'Invoices', 'Reports', 'Skills']
+  : ['Overview', 'Today', 'Sales', 'Jobs', 'Invoices', 'Reports', 'Skills']
 const extra = primaryBusiness
-  ? ['Pilot', 'Pipeline', 'Services', 'CRM', 'Usage', 'Settings']
-  : ['Settings']
+  ? [
+      'Support',
+      'Automation',
+      'Commerce',
+      'Receptionist',
+      'Pilot',
+      'Pipeline',
+      'Services',
+      'CRM',
+      'Usage',
+      'Settings',
+    ]
+  : ['Support', 'Automation', 'Commerce', 'Receptionist', 'Settings']
 const stages = ['On track', 'Due soon', 'Overdue']
 const pageLinks = new Map([
   ['Settings', '#settings'],
+  ['Today', '#today'],
+  ['People', '#people'],
   ['Guided setup', '#setup'],
   ['System Health', '#health'],
   ['Hostinger', '#hostinger'],
   ['Reports', '#reports'],
   ['Skills', '#skills'],
   ['Sales', '#sales'],
+  ['Jobs', '#jobs'],
+  ['Support', '#support'],
+  ['Automation', '#automation'],
+  ['Commerce', '#commerce'],
+  ['Receptionist', '#receptionist'],
   ['Invoices', '#invoices'],
 ])
 function linkedPage(shadow: boolean | undefined) {
@@ -389,7 +433,12 @@ function Workspace({ data }: { data: Today | undefined }) {
   const appearance = useAppearance(Boolean(data || directory.data?.businesses))
   if (!data || !appearance.ready) return null
   return (
-    <Dashboard data={data} setup={directory.data?.setup} businesses={directory.data?.businesses ?? []} appearance={appearance} />
+    <Dashboard
+      data={data}
+      setup={directory.data?.setup}
+      businesses={directory.data?.businesses ?? []}
+      appearance={appearance}
+    />
   )
 }
 
@@ -412,12 +461,13 @@ function Dashboard({
   const currentName =
     businesses.find((b) => b.id === activeBusiness)?.name ??
     (primaryBusiness ? 'Example Studio' : 'Business')
-  const [invoiceSource,setInvoiceSource]=useState('')
+  const [invoiceSource, setInvoiceSource] = useState('')
   const [page, setPage] = useState(() => linkedPage(data.shadow) ?? 'Overview')
   const [filter, setFilter] = useState('All'),
     [search, setSearch] = useState(''),
     [selected, select] = useState('')
   const updates = useUpdates()
+  const [socialRules, setSocialRules] = useState(false)
   const [panel, setPanel] = useState('')
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   function editAppearance() {
@@ -430,8 +480,28 @@ function Dashboard({
   const tools = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const cases = data.cases
+  const availableBusinesses = businesses.map((b) => b.id).join(',')
   useEffect(() => {
     function followLink() {
+      const socialTarget = location.hash.match(/^#social\/(main|[0-9a-f-]{36})$/)?.[1]
+      if (socialTarget && data.shadow) {
+        if (socialTarget !== activeBusiness) {
+          if (availableBusinesses.split(',').includes(socialTarget)) switchBusiness(socialTarget)
+          return
+        }
+        setPanel('')
+        setPage('Hostinger')
+        window.dispatchEvent(new Event('desk-social'))
+        return
+      }
+      const target = location.hash.match(/^#today\/(main|[0-9a-f-]{36})$/)?.[1]
+      if (target) {
+        if (target !== activeBusiness) {
+          if (availableBusinesses.split(',').includes(target)) switchBusiness(target)
+          return
+        }
+        history.replaceState(null, '', '#today')
+      }
       if (location.hash === '#forms') {
         location.replace('/forms/')
         return
@@ -447,7 +517,7 @@ function Dashboard({
     followLink()
     window.addEventListener('hashchange', followLink)
     return () => window.removeEventListener('hashchange', followLink)
-  }, [data.shadow])
+  }, [data.shadow, availableBusinesses])
   function go(target: string, source = 'All', item?: Case) {
     if (pageLinks.has(target) || linkedPage(data.shadow)) {
       history.replaceState(
@@ -679,7 +749,9 @@ function Dashboard({
                   onClick={() => setPanel(panel === title ? '' : title)}
                 >
                   {title === 'Account' ? (
-                    setup?.logo ? <DeskLogo pixels={setup.logo} size={28}/> : primaryBusiness ? (
+                    setup?.logo ? (
+                      <DeskLogo pixels={setup.logo} size={28} />
+                    ) : primaryBusiness ? (
                       'TC'
                     ) : (
                       currentName.slice(0, 2).toUpperCase()
@@ -687,7 +759,8 @@ function Dashboard({
                   ) : (
                     <Icon />
                   )}
-                  {title === 'Notifications' && (alerts.length > 0 || problem || updates.available) && <i />}
+                  {title === 'Notifications' &&
+                    (alerts.length > 0 || problem || updates.available) && <i />}
                 </button>
               ))}
             {panel && (
@@ -723,7 +796,9 @@ function Dashboard({
                     <h3>Notifications</h3>
                     {problem && <button onClick={() => go('Settings')}>Check intake status</button>}
                     {updates.available && <ReleaseLink tag={updates.available} />}
-                    {!problem && !alerts.length && !updates.available && <p>No alerts right now.</p>}
+                    {!problem && !alerts.length && !updates.available && (
+                      <p>No alerts right now.</p>
+                    )}
                     {alerts.map((c) => (
                       <button key={c.id} onClick={() => open(c)}>
                         {c.info.name} · {c.info.flags[0] ?? urgency(c)}
@@ -734,7 +809,14 @@ function Dashboard({
                 {panel === 'Account' && (
                   <>
                     <h3>{currentName}</h3>
-                    <a className="ag-link" href="/help/index.html" target="_blank" rel="noopener noreferrer">Help centre ↗</a>
+                    <a
+                      className="ag-link"
+                      href="/help/index.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Help centre ↗
+                    </a>
                     <p>
                       {data.owner} ·{' '}
                       {page === 'Hostinger'
@@ -841,8 +923,11 @@ function Dashboard({
           {page === 'Overview' ? (
             <>
               <h1 className="sr">Today</h1>
-              {!preparing && !setup?.finished && (trial || businesses.length > 0) &&
-                <button className="ag-link" onClick={() => go('Guided setup')}>{setup?'Resume guided setup':'Start guided setup'} →</button>}
+              {!preparing && !setup?.finished && (trial || businesses.length > 0) && (
+                <button className="ag-link" onClick={() => go('Guided setup')}>
+                  {setup ? 'Resume guided setup' : 'Start guided setup'} →
+                </button>
+              )}
               {data.shadow && (
                 <>
                   <SalesNotice />
@@ -854,7 +939,7 @@ function Dashboard({
             </>
           ) : page === 'Hostinger' ? (
             <Hostinger report={() => go('Reports')} samples={() => go('Enquiries')} />
-          ) : page==='Invoices' ? null : (
+          ) : page === 'Invoices' ? null : (
             <div className="page-title">
               <h1>{page}</h1>
               {['Enquiries', 'Usage', 'CRM', 'Pilot'].includes(page) ? (
@@ -876,8 +961,17 @@ function Dashboard({
             </div>
           )}
 
-          {page === 'Sales' && <SalesPage onInvoice={id=>{setInvoiceSource(id);go('Invoices')}} />}
-          {page === 'Invoices' && <Billing source={invoiceSource} clear={()=>setInvoiceSource('')} />}
+          {page === 'Sales' && (
+            <SalesPage
+              onInvoice={(id) => {
+                setInvoiceSource(id)
+                go('Invoices')
+              }}
+            />
+          )}
+          {page === 'Invoices' && (
+            <Billing source={invoiceSource} clear={() => setInvoiceSource('')} />
+          )}
           {data.shadow && ['CRM', 'Pipeline', 'Contacts'].includes(page) && (
             <div className="sales-banner">
               <a href="#sales">Open live sales & customers ↗</a>
@@ -929,6 +1023,7 @@ function Dashboard({
               </div>
             </>
           )}
+          {page === 'Reports' && <PerformanceReport />}
           {page === 'Reports' && data.shadow && (
             <>
               <InboxReport open={() => go('Hostinger')} />
@@ -1037,11 +1132,81 @@ function Dashboard({
           )}
           {page === 'System Health' && <SystemHealth business={currentName} updates={updates} />}
           {page === 'Guided setup' && (
-            <GuidedSetup business={currentName} recover={() => setRecoveryOpen(true)} inbox={Boolean(data.shadow)} />
+            <GuidedSetup
+              business={currentName}
+              recover={() => setRecoveryOpen(true)}
+              inbox={Boolean(data.shadow)}
+            />
+          )}
+          {page === 'Receptionist' && (
+            <Receptionist key={activeBusiness} business={activeBusiness} />
+          )}
+          {page === 'Commerce' && <CommerceDesk key={activeBusiness} business={activeBusiness} />}
+          {page === 'Automation' && <Automation key={activeBusiness} business={activeBusiness} />}
+          {page === 'Support' && <SupportDesk business={activeBusiness} />}
+          {page === 'Jobs' && <Visits />}
+          {page === 'Today' && <DailyPage business={activeBusiness} />}
+          {page === 'People' && <People />}
+          {page === 'Contacts' && (
+            <div className="people-toolbar">
+              <button onClick={() => go('People')}>
+                <UsersRound /> Customer timelines <ArrowRight />
+              </button>
+            </div>
           )}
           {page === 'Settings' && (
             <>
               <SettingsShortcuts go={go} editAppearance={editAppearance} />
+              <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                <div>
+                  <h3>Telephone receptionist</h3>
+                  <small>Practise calls, review callbacks and manage the test line</small>
+                </div>
+                <button onClick={() => go('Receptionist')}>Open receptionist</button>
+              </div>
+              <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                <div>
+                  <h3>Commerce</h3>
+                  <small>Bookkeeping, Shopify, returns and integrations</small>
+                </div>
+                <button onClick={() => go('Commerce')}>Open commerce</button>
+              </div>
+              <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                <div>
+                  <h3>Automation</h3>
+                  <small>Workflow rules, repeat jobs, industry templates and feedback</small>
+                </div>
+                <button onClick={() => go('Automation')}>Open automation</button>
+              </div>
+              <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                <div>
+                  <h3>Customer support</h3>
+                  <small>Tickets, client portals, knowledge and customer Telegram</small>
+                </div>
+                <button onClick={() => go('Support')}>Open support</button>
+              </div>
+              {socialRules ? (
+                <SocialSettings setup back={() => setSocialRules(false)} />
+              ) : (
+                <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                  <div>
+                    <h3>Social Inbox</h3>
+                    <small>Connected posts, comment qualification and keyword triggers</small>
+                  </div>
+                  <button onClick={() => setSocialRules(true)}>Social media rules</button>
+                </div>
+              )}
+              <div className="people-toolbar card" style={{ padding: 'var(--pad)' }}>
+                <div>
+                  <h3>
+                    <UsersRound /> People and access
+                  </h3>
+                  <small>Customer timelines, staff permissions, AI limits and history</small>
+                </div>
+                <button className="people-refresh" onClick={() => go('People')}>
+                  Open people <ArrowRight />
+                </button>
+              </div>
               <UpdateSettings updates={updates} />
               {connectionsPaused ? <Accounts /> : <Connections post={post} />}
               <div className="columns">
@@ -1114,7 +1279,7 @@ function Dashboard({
   )
 }
 function App() {
-  const { data, isError, refetch } = useQuery<Today | null>({
+  const { data, isError, refetch } = useQuery<Today | { staff: Staff } | null>({
     queryKey: ['today'],
     queryFn: async () => {
       const r = await businessFetch('/v1/cases')
@@ -1140,7 +1305,10 @@ function App() {
         <button onClick={() => refetch()}>Retry</button>
       </div>
     )
-  return data === null ? <Login /> : (
+  if (data && 'staff' in data) return <StaffWorkspace staff={data.staff} />
+  return data === null ? (
+    <Login />
+  ) : (
     <>
       {isError && (
         <div role="alert" className="refresh-warning">

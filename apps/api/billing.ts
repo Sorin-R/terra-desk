@@ -1,3 +1,4 @@
+import { code } from '../../packages/contracts/region.ts'
 import type { FastifyInstance } from 'fastify'
 import type { PoolClient } from 'pg'
 import { randomUUID } from 'node:crypto'
@@ -138,6 +139,92 @@ async function update(db: PoolClient, p: Profile, s: Board, b: Bill, op?: Comman
   }
 }
 
+function makeBill(action: Extract<Command, { op: 'invoice' }>): Bill {
+  return {
+    ...action.input,
+    id: action.id,
+    kind: 'invoice',
+    created: Date.now(),
+    stripe: '',
+    number: '',
+    link: '',
+    pdf: '',
+    status: 'draft',
+    remaining: action.input.amount,
+    due: 0,
+    paid: 0,
+    paidAt: 0,
+    refunded: 0,
+    sent: 0,
+    error: false,
+    charges: [],
+    intentIds: [],
+    refundPending: false,
+    checked: 0,
+  }
+}
+// Stage both records inside the same transaction as acceptance. The normal
+// invoice retry path performs the remote work only after this commit.
+export async function reserveDeposit(
+  db: PoolClient,
+  business: string,
+  mode: Mode,
+  client: string,
+  email: string,
+  project: string,
+  id: string,
+  title: string,
+  total: number,
+  amount: number,
+) {
+  if (!live) fail('Billing requires owner sign-in.', 409)
+  const locked = (
+    await db.query('SELECT pg_try_advisory_xact_lock(hashtext($1),hashtext($2)) ok', [
+      'billing:' + business,
+      mode,
+    ])
+  ).rows[0].ok
+  if (!locked) fail('Billing is busy. Please try again shortly.', 409)
+  const p = (
+    await db.query<Profile>('SELECT * FROM billing_profiles WHERE business=$1 AND mode=$2', [
+      business,
+      mode,
+    ])
+  ).rows[0]
+  if (!p?.credentials) fail('The deposit is unavailable. Please contact the business.', 409)
+  const data = await board(db, mode, p)
+  if (
+    !data.clients.some((c) => c.id === client && c.email.toLowerCase() === email) ||
+    [...data.clients, ...data.projects, ...data.bills].some((r) => r.id === project || r.id === id)
+  )
+    fail('The deposit details have changed. Please contact the business.', 409)
+  const record = {
+    kind: 'project' as const,
+    id: project,
+    client,
+    name: title,
+    accepted: true as const,
+    total,
+    stage: 'Accepted' as const,
+  }
+  const input = {
+    project,
+    description: 'Deposit · ' + title,
+    type: 'Deposit' as const,
+    amount,
+    days: 7,
+  }
+  if (!validBill(record, [], input)) fail('Check the deposit amount.', 409)
+  await save(db, p, record)
+  await save(db, p, makeBill({ op: 'invoice', id, input }))
+}
+export async function issueDeposit(business: string, mode: Mode, id: string) {
+  try {
+    await change(business, mode, { op: 'retry', id })
+  } catch {
+    log.warn('billing.quote_deposit_pending')
+  }
+}
 async function change(business: string, mode: Mode, action: Command) {
   return locked(business, mode, async (db, p) => {
     if (action.op === 'connect' || action.op === 'test') {
@@ -214,6 +301,7 @@ async function change(business: string, mode: Mode, action: Command) {
       const { client, source } = action.input
       if (!data.clients.some((c) => c.id === client)) fail('Customer not found.', 404)
       if (source) {
+        if (code(action.input) !== 'GBP') fail('Linked catalogue deals require GBP.', 409)
         if (data.projects.some((v) => v.source === source))
           fail('That deal already has a project.', 409)
         if (
@@ -233,28 +321,7 @@ async function change(business: string, mode: Mode, action: Command) {
       const project = data.projects.find((r) => r.id === action.input.project)
       if (!project || !validBill(project, data.bills, action.input))
         fail('Check the amount, project balance and invoice type.', 409)
-      const record: Bill = {
-        ...action.input,
-        id: action.id,
-        kind: 'invoice',
-        created: Date.now(),
-        stripe: '',
-        number: '',
-        link: '',
-        pdf: '',
-        status: 'draft',
-        remaining: action.input.amount,
-        due: 0,
-        paid: 0,
-        paidAt: 0,
-        refunded: 0,
-        sent: 0,
-        error: false,
-        charges: [],
-        intentIds: [],
-        refundPending: false,
-        checked: 0,
-      }
+      const record = { ...makeBill(action), language: project.language }
       await save(db, p, record)
       return update(db, p, data, record, action)
     }
@@ -410,4 +477,32 @@ export function billingRoutes(app: FastifyInstance) {
   app.addHook('onClose', async () => {
     clearInterval(timer)
   })
+}
+
+// Use the same lock as manual sync and webhooks. This path only reads Stripe.
+export async function dailyBilling(db: PoolClient, business: string, mode: Mode, refresh?: string) {
+  if (refresh) {
+    if (!live) fail('Stripe refresh requires an active HTTPS installation.', 403)
+    const lock = await db.query('SELECT pg_try_advisory_xact_lock(hashtext($1),hashtext($2)) ok', [
+      'billing:' + business,
+      mode,
+    ])
+    if (!lock.rows[0].ok) fail('Stripe is syncing. Please retry shortly.', 409)
+  }
+  const profile = (
+    await db.query<Profile>('SELECT * FROM billing_profiles WHERE business=$1 AND mode=$2', [
+      business,
+      mode,
+    ])
+  ).rows[0]
+  const data = await board(db, mode, profile)
+  if (!refresh) return data
+  if (!profile?.credentials) fail('Reconnect Stripe before checking a reminder.', 409)
+  const bill = data.bills.find((b) => b.id === refresh) ?? fail('Invoice unavailable.', 404)
+  try {
+    await update(db, profile, data, bill)
+  } catch {
+    fail('Stripe could not confirm the balance. No draft was approved.', 502)
+  }
+  return board(db, mode, profile)
 }

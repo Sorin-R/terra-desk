@@ -1,6 +1,6 @@
 # Guided setup
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-2.md) · [Next](chapter-4.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-2.md) · [Next](chapter-4.md)
 
 Complete the six steps for one business at a time. The trial keeps its practice card in the current tab.
 

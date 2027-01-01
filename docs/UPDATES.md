@@ -1,5 +1,7 @@
 # Check for updates
 
+**v0.5.0 → v0.6.0 requires an operator.** The release prompt detects newer stable tags. This upgrade includes ten database migrations and a dependency change. The worker blocks installation of those changes. Use the [manual upgrade guide](UPGRADE.md) and verify an encrypted restore before switching.
+
 Choose **Settings → Check for updates** or open **System Health**. The source version can be newer than GitHub’s latest published release. A lower version never offers an install. Open the [interactive guide](https://terraconnect.co.uk/terra-desk/guide/#updates) for screenshots.
 
 ## Owner controls

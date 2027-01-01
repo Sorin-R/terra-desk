@@ -1,8 +1,8 @@
-# How to use Terra Desk v0.5.0
+# How to use Terra Desk v0.6.0
 
-109 topics · 93 screenshots · [Download the searchable offline ZIP](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.5.0.zip) · [Interactive guide](https://terraconnect.co.uk/terra-desk/guide/) · [Source repository](https://github.com/Sorin-R/terra-desk)
+123 topics · 103 screenshots · [Download the searchable offline ZIP](https://raw.githubusercontent.com/Sorin-R/terra-desk/main/docs/How-to-use-Terra-Desk-v0.6.0.zip) · [Interactive guide](https://terraconnect.co.uk/terra-desk/guide/) · [Source repository](https://github.com/Sorin-R/terra-desk)
 
-Extract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Orange outlines mark the control to use. The screenshots use fictional data.
+Extract the whole ZIP and open **index.html**. On builds that include the guide, choose **Account → Help centre**. Where shown, orange outlines mark the control to use. The screenshots use fictional data.
 
 **First visit?** Start with [installation and sign-in](chapter-1.md), then [guided setup](chapter-3.md). The trial uses samples. Live connections, AI and Stripe need a separately configured installation.
 
@@ -21,3 +21,6 @@ Extract the whole ZIP and open **index.html**. On builds that include the guide,
 9. **[Sales and follow-ups](chapter-9.md)** — Follow Alex’s request for a £2,000 booking website from enquiry to accepted quote.
 10. **[Stripe and invoicing](chapter-10.md)** — Practise with fictional details in Sandbox. Stripe processes the payment and Desk tracks the project.
 11. **[Reports and maintenance](chapter-11.md)** — Review the business figures, then check the installation behind them.
+12. **[Teamwork and social enquiries](chapter-12.md)** — Follow a conversation from first contact to an agreed next action.
+13. **[Quotes, jobs and support](chapter-13.md)** — Move from an offer to delivery and a support request.
+14. **[Automation, commerce and calls](chapter-14.md)** — Try a workflow with fictional data before connecting a service.

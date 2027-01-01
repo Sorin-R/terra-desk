@@ -1,0 +1,123 @@
+.visit-fields,
+.visit-grid {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.visit-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.qt.visit-panel,
+.visit-current {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 22px);
+}
+.visit-current {
+  background: #e6f5ef;
+  color: #144f43;
+}
+.visit-panel p,
+.visit-panel h3,
+.visit-public h1,
+.visit-public h2,
+.visit-public p {
+  margin: 0;
+}
+.qt .visit-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.visit-panel input,
+.visit-fields input,
+.visit-fields select,
+.visit-panel textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.visit-panel .qt-buttons > input {
+  flex: 1 1 190px;
+}
+.visit-fields summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 6px;
+}
+.visit-pre {
+  white-space: pre-wrap;
+}
+.visit-public {
+  --edge: #cad9e6;
+  --wash: #f6f9fc;
+  --blue: #0072a8;
+}
+.visit-public .visit-grid {
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 8px;
+}
+.visit-public .visit-grid button {
+  justify-content: center;
+  width: 100%;
+}
+.visit-public button.primary {
+  background: #125990;
+  color: white;
+}
+.visit-public button.primary:hover {
+  background: #104b7a;
+}
+.visit-public button[aria-pressed='true'] {
+  background: #09598a;
+  color: white;
+}
+.visit-public button:disabled {
+  opacity: 0.6;
+}
+.visit-public .visit-fields {
+  gap: 18px;
+}
+.visit-public a {
+  color: #11568e;
+}
+.visit-public h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.2;
+}
+.visit-public h2 {
+  font-size: 1.24rem;
+}
+.visit-public [role='alert'] {
+  color: #942d30;
+}
+@media (max-width: 620px) {
+  .visit-panel .qt-buttons {
+    align-items: stretch;
+  }
+  .visit-panel input[type='file'] {
+    width: 100%;
+  }
+  .visit-fields .qt-side {
+    max-height: 200px;
+    overflow: auto;
+  }
+}
+
+.qt.visit-public [role='status'] {
+  color: #154d6e;
+  background: #e0f1fc;
+}
+.qt.visit-public [role='alert'] {
+  color: #70242c;
+  background: #ffeced;
+}
+.visits a {
+  color: var(--blue);
+}

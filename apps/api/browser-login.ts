@@ -19,7 +19,7 @@ export const credentials = z.strictObject({
   remember: z.boolean().optional(),
 })
 type Login = z.infer<typeof credentials>
-async function derive(password: string, salt: string) {
+export async function derive(password: string, salt: string) {
   return new Promise<Buffer>((resolve, reject) =>
     scrypt(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 }, (err, key) =>
       err ? reject(err) : resolve(key),
@@ -101,6 +101,7 @@ async function checkOwner(db: Pick<PoolClient, 'query'>, proof: Proof) {
     if (!changed.rowCount) return false
     if (proof.action === 'reset') {
       await db.query('DELETE FROM sessions')
+      await db.query('DELETE FROM team_sessions')
       await db.query('DELETE FROM access_codes')
     }
     return code ?? true

@@ -1,3 +1,13 @@
+import {
+  byCurrency,
+  moneyFor,
+  code,
+  currencies,
+  languages,
+  languageNames,
+  type Currency,
+  type Language,
+} from '../../packages/contracts/region.ts'
 import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -19,7 +29,6 @@ import {
 import { api } from './agent.tsx'
 import { activeBusiness, live } from './business.ts'
 import {
-  gbp,
   parsePounds,
   state,
   progress,
@@ -36,9 +45,9 @@ import './billing.css'
 
 type Run = (action: Command) => Promise<boolean>
 const uid = () => crypto.randomUUID()
-const date = (d: number | string | null) =>
+const date = (d: number | string | null, lang: Language = 'en-GB') =>
   d
-    ? new Date(d).toLocaleDateString('en-GB', {
+    ? new Date(d).toLocaleDateString(lang, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -199,7 +208,7 @@ function Workspace({
         )}
       </article>
     )
-  const figures = totals(data.bills)
+  const groups = byCurrency(data.bills)
   const clientFor = (p?: Project) => data.clients.find((c) => c.id === p?.client)
   const projectFor = (b: Bill) => data.projects.find((p) => p.id === b.project)
   const invoices = data.bills.filter((b) => {
@@ -245,24 +254,29 @@ function Workspace({
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy || board.isError} aria-busy={busy}>
         {(settings || !connected) && <Connection {...{ data, run }} />}
-        <div className="bill-stats">
-          {(
-            [
-              ['Net payments', figures.paid, CheckCircle2],
-              ['Outstanding', figures.outstanding, Clock],
-              ['Overdue', figures.overdue, AlertCircle],
-              ['Refunds', figures.refunds, RotateCcw],
-            ] as const
-          ).map(([name, value, Icon]) => (
-            <article className="card" key={name}>
-              <span>
-                <Icon size={17} />
-                {name}
-              </span>
-              <strong>{gbp(value)}</strong>
-            </article>
-          ))}
-        </div>
+        {groups.map((g) => {
+          const figures = totals(g.rows)
+          return (
+            <div className="bill-stats" key={g.currency}>
+              {(
+                [
+                  ['Net payments', figures.paid, CheckCircle2],
+                  ['Outstanding', figures.outstanding, Clock],
+                  ['Overdue', figures.overdue, AlertCircle],
+                  ['Refunds', figures.refunds, RotateCcw],
+                ] as const
+              ).map(([name, value, Icon]) => (
+                <article className="card" key={name}>
+                  <span>
+                    <Icon size={17} />
+                    {name}
+                  </span>
+                  <strong>{moneyFor(value, g)}</strong>
+                </article>
+              ))}
+            </div>
+          )
+        })}
         <small>
           All Desk invoices in this mode · Payments less refunds, before fees. Outstanding includes
           overdue amounts.
@@ -374,14 +388,14 @@ function Workspace({
                         {status}
                       </span>
                       <small>
-                        {b.number || 'Draft'} · Due {date(b.due)}
+                        {b.number || 'Draft'} · Due {date(b.due, b.language)}
                       </small>
                     </div>
                     <div className="bill-head">
                       <strong>
                         {c.name} · {b.type}
                       </strong>
-                      <strong>{gbp(b.amount)}</strong>
+                      <strong>{moneyFor(b.amount, b)}</strong>
                     </div>
                     <span>
                       {p.name} · {b.description}
@@ -392,17 +406,20 @@ function Workspace({
                   </summary>
                   <div className="bill-detail">
                     <p>
-                      {c.email} · Created {date(b.created)} · Last checked {date(b.checked)}
+                      {c.email} · Created {date(b.created, b.language)} · Last checked{' '}
+                      {date(b.checked, b.language)}
                     </p>
                     {b.lines?.map((l, i) => (
                       <p key={i}>
-                        {l.name} · {l.quantity} × {gbp(l.unit)}{' '}
+                        {l.name} · {l.quantity} × {moneyFor(l.unit, b)}{' '}
                         {l.vat !== 'none' && 'including ' + l.vat + '% VAT'}
                       </p>
                     ))}
                     <p>
-                      Paid {gbp(b.paid)} {b.paidAt ? 'on ' + date(b.paidAt) : ''} · Refunded{' '}
-                      {gbp(b.refunded)} · Due {gbp(b.status === 'open' ? b.remaining : 0)}
+                      Paid {moneyFor(b.paid, b)}{' '}
+                      {b.paidAt ? 'on ' + date(b.paidAt, b.language) : ''} · Refunded{' '}
+                      {moneyFor(b.refunded, b)} · Due{' '}
+                      {moneyFor(b.status === 'open' ? b.remaining : 0, b)}
                     </p>
                     <div className="bill-actions">
                       {connected && (
@@ -471,7 +488,7 @@ function Workspace({
                                         ' · ' +
                                         b.number +
                                         ' · ' +
-                                        gbp(b.amount) +
+                                        moneyFor(b.amount, b) +
                                         ' · ' +
                                         c.email +
                                         '?\n' +
@@ -506,17 +523,22 @@ function Workspace({
           <>
             {!data.clients.length && <p>No customers linked yet.</p>}
             {data.clients.map((c) => {
-              const t = totals(data.bills.filter((b) => projectFor(b)?.client === c.id))
+              const breakdown = byCurrency(data.bills.filter((b) => projectFor(b)?.client === c.id))
               return (
                 <article className="card bill-panel" key={c.id}>
                   <h3>{c.name}</h3>
                   <p>
                     {c.email} · {c.stripe}
                   </p>
-                  <p>
-                    Net payments {gbp(t.paid)} · Outstanding {gbp(t.outstanding)} · Refunded{' '}
-                    {gbp(t.refunds)}
-                  </p>
+                  {breakdown.map((g) => {
+                    const t = totals(g.rows)
+                    return (
+                      <p key={g.currency}>
+                        Net payments {moneyFor(t.paid, g)} · Outstanding{' '}
+                        {moneyFor(t.outstanding, g)} · Refunded {moneyFor(t.refunds, g)}
+                      </p>
+                    )
+                  })}
                   <div className="bill-actions">
                     <button
                       onClick={() => {
@@ -552,8 +574,9 @@ function Workspace({
                     <span className="bill-kind">{info.stage}</span>
                   </div>
                   <p>
-                    {clientFor(p)?.name} · Agreed {gbp(p.total)} · Paid {gbp(info.paid)} · Remaining{' '}
-                    {gbp(info.remaining)} · Unbilled {gbp(info.unbilled)}
+                    {clientFor(p)?.name} · Agreed {moneyFor(p.total, p)} · Paid{' '}
+                    {moneyFor(info.paid, p)} · Remaining {moneyFor(info.remaining, p)} · Unbilled{' '}
+                    {moneyFor(info.unbilled, p)}
                   </p>
                   <progress
                     max={p.total}
@@ -746,6 +769,7 @@ function ProjectForm({
   customer: string
   deal: Opportunity | undefined
 }) {
+  const [cc, chooseCC] = useState<Currency>('GBP')
   const [id] = useState(uid)
   return (
     <form
@@ -759,6 +783,8 @@ function ProjectForm({
             name: String(v.get('name')),
             client: String(v.get('client')),
             total: parsePounds(String(v.get('total'))),
+            currency: cc,
+            language: v.get('language') as Language,
             accepted: true,
             ...(deal ? { source: deal.id } : {}),
           },
@@ -793,7 +819,29 @@ function ProjectForm({
           />
         </label>
         <label>
-          Agreed total (£)
+          Currency
+          <select
+            disabled={!!deal}
+            value={cc}
+            onChange={(e) => chooseCC(e.target.value as Currency)}
+          >
+            {currencies.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Customer language
+          <select name="language">
+            {languages.map((l) => (
+              <option key={l} value={l}>
+                {languageNames[l]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Agreed total ({cc === 'GBP' ? '£' : cc})
           <input
             name="total"
             type="number"
@@ -849,7 +897,15 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
     vat: l.vat as 'none' | '5' | '20',
   }))
   const amount = items.reduce((sum, l) => sum + l.unit * l.quantity, 0)
-  const input = { project: project.id, type, amount, days, description: project.name, lines: items }
+  const input = {
+    currency: code(project),
+    project: project.id,
+    type,
+    amount,
+    days,
+    description: project.name,
+    lines: items,
+  }
   const c = data.clients.find((c) => c.id === project.client)
   if (!info.unbilled) return <p>Fully invoiced. Check the invoice list for unpaid balances.</p>
   return (
@@ -863,7 +919,7 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
               ' invoice for ' +
               c?.email +
               ' · ' +
-              gbp(amount) +
+              moneyFor(amount, project) +
               '? No email will be sent.',
           )
         )
@@ -871,7 +927,8 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
       }}
     >
       <p>
-        {c?.email} · Agreed {gbp(project.total)} · Unbilled {gbp(info.unbilled)}
+        {c?.email} · Agreed {moneyFor(project.total, project)} · Unbilled{' '}
+        {moneyFor(info.unbilled, project)}
       </p>
       <div className="bill-fields">
         <label>
@@ -931,7 +988,7 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
               />
             </label>
             <label>
-              Unit price (£)
+              Unit price ({code(project) === 'GBP' ? '£' : code(project)})
               <input
                 type="number"
                 min="0.30"
@@ -944,7 +1001,11 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
             </label>
             <label>
               VAT included
-              <select value={line.vat} onChange={(e) => patch('vat', e.target.value)}>
+              <select
+                disabled={code(project) !== 'GBP'}
+                value={line.vat}
+                onChange={(e) => patch('vat', e.target.value)}
+              >
                 <option value="none">No VAT</option>
                 <option value="5">5%</option>
                 <option value="20">20%</option>
@@ -970,7 +1031,7 @@ function Lines({ project, data, run }: { project: Project; data: Board; run: Run
         >
           Add item
         </button>
-        <strong>{gbp(amount)}</strong>
+        <strong>{moneyFor(amount, project)}</strong>
       </div>
       {!validBill(project, data.bills, input) && (
         <p>

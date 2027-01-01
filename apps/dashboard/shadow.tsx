@@ -1,3 +1,6 @@
+import { SupportDesk } from './support.tsx'
+import { SharedPanel } from './shared.tsx'
+import type { Thread } from '../../packages/contracts/shared.ts'
 import { connectionsPaused, live, preparing, trial } from './business.ts'
 import { businessFetch, primaryBusiness, activeBusiness } from './business.ts'
 import { AccountFilter, useDirectory } from './accounts.tsx'
@@ -329,9 +332,31 @@ function SocialStatus({
     </div>
   )
 }
+const SocialInbox = React.lazy(() => import('./social.tsx'))
 const Upwork = React.lazy(() => import('./upwork.tsx'))
 
 export function Hostinger({ report, samples }: { report: () => void; samples: () => void }) {
+  const [social, showSocial] = useState(
+    location.hash === '#social/' + activeBusiness ? 'leads' : '',
+  )
+  React.useEffect(() => {
+    const open = () => {
+      showSocial('leads')
+    }
+    if (location.hash === '#social/' + activeBusiness) open()
+    window.addEventListener('desk-social', open)
+    return () => window.removeEventListener('desk-social', open)
+  }, [])
+  const [support, showSupport] = useState<'Tickets' | 'Telegram' | null>(null)
+  const socialButton = (
+    <>
+      <button onClick={() => showSupport('Tickets')}>Support tickets</button>
+      <button onClick={() => showSupport('Telegram')}>Telegram</button>
+      <button onClick={() => showSocial('all')}>Social Inbox</button>
+    </>
+  )
+  const [team, showTeam] = useState(false),
+    [handoff, showHandoff] = useState<Thread | null>(null)
   const [current, select] = useState<ShadowSummary['entries'][number] | null>(null)
   const [page, setPage] = useState(1)
   const [channel, setChannel] = useState<InboxSource>('all')
@@ -380,9 +405,40 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
       type: 'active',
     })
   }
+  if (support)
+    return (
+      <SupportDesk business={activeBusiness} initial={support} back={() => showSupport(null)} />
+    )
+  if (social)
+    return (
+      <React.Suspense fallback={<p>Loading conversations…</p>}>
+        <SocialInbox
+          key={social}
+          leads={social === 'leads'}
+          back={() => {
+            if (location.hash === '#social/' + activeBusiness)
+              history.replaceState(null, '', '#hostinger')
+            showSocial('')
+          }}
+        />
+      </React.Suspense>
+    )
+  if (team)
+    return handoff ? (
+      <ShadowCase
+        key={handoff.id}
+        entry={handoff}
+        supplied={handoff.draft}
+        backLabel="Back to team inbox"
+        back={() => showHandoff(null)}
+      />
+    ) : (
+      <SharedPanel business={activeBusiness} back={() => showTeam(false)} review={showHandoff} />
+    )
   if (isPending || !data)
     return (
       <section className="card">
+        {!isPending && socialButton}
         <p>
           {error?.message ?? (isPending ? 'Checking mailbox…' : 'The Hostinger reader is off.')}
         </p>
@@ -399,6 +455,7 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
       <section className="card empty-business">
         <Inbox size={30} />
         <h1>Unified Inbox</h1>
+        {socialButton}
         <p>
           No accounts connected to{' '}
           {directory.data.businesses.find((b) => b.id === activeBusiness)?.name}.
@@ -448,6 +505,8 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
             </details>
           )}
         </div>
+        {!current && socialButton}
+        {!current && <button onClick={() => showTeam(true)}>Team inbox</button>}
         {!connectionsPaused && !current && !upwork && (primaryBusiness || !!mailboxes?.length) && (
           <button className="primary" onClick={() => compose(true)}>
             <PenLine />
@@ -557,21 +616,28 @@ export function Hostinger({ report, samples }: { report: () => void; samples: ()
                     }}
                   />
                   <div className="ledger inbox" aria-label="Incoming messages">
-                    {!data.entries.length && !showQueue && (
-                      <p className="card uw-empty">
-                        {page > 1
-                          ? 'No more messages on this page.'
-                          : qualified && view === 'active'
-                            ? 'No qualified leads yet. New messages and your corrections appear here when marked Qualified lead. Choose All messages to see the rest.'
-                            : category !== 'all'
-                              ? 'No messages match this category and view.'
-                              : channel in socialNames
-                                ? 'No matching conversations.'
-                                : view === 'active' && channel === 'all'
-                                  ? 'Waiting for new mail. Incoming messages appear here automatically.'
-                                  : 'No messages match these filters.'}
-                      </p>
+                    {qualified && view === 'active' && !!data.socialQualified && (
+                      <button className="card" onClick={() => showSocial('leads')}>
+                        Qualified social opportunities · {data.socialQualified} ↗
+                      </button>
                     )}
+                    {!data.entries.length &&
+                      !showQueue &&
+                      !(qualified && view === 'active' && data.socialQualified) && (
+                        <p className="card uw-empty">
+                          {page > 1
+                            ? 'No more messages on this page.'
+                            : qualified && view === 'active'
+                              ? 'No qualified leads yet. New messages and your corrections appear here when marked Qualified lead. Choose All messages to see the rest.'
+                              : category !== 'all'
+                                ? 'No messages match this category and view.'
+                                : channel in socialNames
+                                  ? 'No matching conversations.'
+                                  : view === 'active' && channel === 'all'
+                                    ? 'Waiting for new mail. Incoming messages appear here automatically.'
+                                    : 'No messages match these filters.'}
+                        </p>
+                      )}
                     {data.entries.map((e) => (
                       <MessageRow key={e.id} entry={e} open={() => openMessage(e)} />
                     ))}
@@ -726,11 +792,13 @@ export function ShadowCase({
   entry,
   back,
   backLabel = 'Back to Inbox',
+  supplied = '',
   sales,
 }: {
   entry: Pick<ShadowSummary['entries'][number], 'id' | 'channel' | 'received' | 'eligible'> & {
     due?: string
   }
+  supplied?: string
   backLabel?: string
   sales?: 'assistant' | 'enquiry'
   back: () => void
@@ -797,6 +865,7 @@ export function ShadowCase({
           key={data.reviews.length}
           id={entry.id}
           data={data}
+          supplied={supplied}
           assistantFirst={sales === 'assistant'}
           returnToSales={sales ? back : undefined}
         />
@@ -807,11 +876,13 @@ export function ShadowCase({
   )
 }
 function ShadowEditor({
+  supplied,
   data,
   id,
   assistantFirst,
   returnToSales,
 }: {
+  supplied: string
   data: ShadowDetail
   id: string
   assistantFirst: boolean
@@ -834,7 +905,7 @@ function ShadowEditor({
   })
   const social = data.social && socialNames[data.social.channel]
   const latest = data.reviews[0]?.body ?? data.draft
-  const [body, edit] = useState(latest),
+  const [body, edit] = useState(supplied || latest),
     [note, setNote] = useState(''),
     [manual, confirm] = useState(false)
   const changed = body.trim() !== latest,

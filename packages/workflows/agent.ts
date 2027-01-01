@@ -191,19 +191,21 @@ export async function structured<T extends z.ZodType>(
 ) {
   // Validate length limits locally as well as the model's strict object shape.
   const schema = z.toJSONSchema(shape)
+  const requestBody = JSON.stringify({
+    model,
+    store: false,
+    max_output_tokens: 1000,
+    instructions: prompt,
+    input: JSON.stringify(input),
+    text: { format: { type: 'json_schema', name, strict: true, schema } },
+  })
+  if (Buffer.byteLength(requestBody) > 100000) throw Error('AI input too large')
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(45000),
     headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + key },
-    body: JSON.stringify({
-      model,
-      store: false,
-      max_output_tokens: 1000,
-      instructions: prompt,
-      input: JSON.stringify(input),
-      text: { format: { type: 'json_schema', name, strict: true, schema } },
-    }),
+    body: requestBody,
   })
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)

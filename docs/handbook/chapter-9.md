@@ -1,6 +1,6 @@
 # Sales and follow-ups
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-8.md) · [Next](chapter-10.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-8.md) · [Next](chapter-10.md)
 
 Follow Alex’s request for a £2,000 booking website from enquiry to accepted quote.
 

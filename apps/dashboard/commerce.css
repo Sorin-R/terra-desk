@@ -1,0 +1,57 @@
+.co9 .co-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.co9 .co-top {
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(335px, 100%), 1fr));
+}
+.co9 .co-list {
+  max-height: 510px;
+  overflow: auto;
+}
+.co9 .co-list .qt-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.co9 h2,
+.co9 h3,
+.co9 p {
+  margin: 0;
+}
+.co9 summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.co9 .co-grid strong {
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+.co9 small {
+  line-height: 1.6;
+}
+.co9 .co-grid > *,
+.co9 button,
+.co9 input,
+.co9 select,
+.co9 textarea,
+.co9 .visit-panel {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.co9 svg {
+  width: 17px;
+  height: 17px;
+}
+.co9 a {
+  color: inherit;
+  text-decoration: underline;
+}
+.co9 code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

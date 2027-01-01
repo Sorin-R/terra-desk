@@ -1,3 +1,6 @@
+import { amounts, moneyFor } from '../../packages/contracts/region.ts'
+import Quotes from './quotes.tsx'
+import { SharedPanel } from './shared.tsx'
 import { activeBusiness as business } from './business.ts'
 import { AccountFilter } from './accounts.tsx'
 import { useState } from 'react'
@@ -23,7 +26,6 @@ import { ShadowCase } from './shadow.tsx'
 import { type AgentSettings } from '../../packages/contracts/agent.ts'
 import {
   closed,
-  money,
   reminderDate,
   stages,
   stageNames,
@@ -43,7 +45,10 @@ function useSales() {
   })
 }
 const sum = (items: Opportunity[]) =>
-  items.reduce((a, v) => a + Math.round((v.deal.value ?? 0) * 100), 0) / 100
+  amounts(
+    items.map((i) => i.deal),
+    (rows) => rows.reduce((n, d) => n + Math.round((d.value ?? 0) * 100), 0),
+  )
 const due = (d: Opportunity, today: string) =>
   !closed(d.deal.stage) && !!d.deal.remind && d.deal.remind <= today
 const day = (date: string) =>
@@ -74,10 +79,10 @@ function Insights({ data, full = false }: { data: SalesData; full?: boolean }) {
         {[
           [
             'Open pipeline',
-            money(sum(open)),
+            sum(open),
             open.length + (open.length === 1 ? ' opportunity' : ' opportunities'),
           ],
-          ['Won revenue', money(sum(won)), won.length + ' won'],
+          ['Won revenue', sum(won), won.length + ' won'],
           [
             'Win rate',
             percent(won.length, deals.length - open.length),
@@ -95,18 +100,31 @@ function Insights({ data, full = false }: { data: SalesData; full?: boolean }) {
       {full && (
         <section className="card sales-panel">
           <h2>Revenue by channel</h2>
-          {sources.map((channel) => {
-            const list = deals.filter((d) => (d.source ?? d.channel) === channel),
+          {[
+            ...sources,
+            ...(deals.some((d) => d.social) ? ['Social' as const] : []),
+            ...(deals.some((d) => d.manual) ? ['Manual' as const] : []),
+          ].map((channel) => {
+            const list = deals.filter(
+                (d) =>
+                  (d.social ? 'Social' : d.manual ? 'Manual' : (d.source ?? d.channel)) === channel,
+              ),
               victories = list.filter((d) => d.deal.stage === 'won')
             return (
               <div key={channel} className="sales-row" data-source={channel}>
                 <span className="sales-source">
-                  <ChannelIcon channel={channel} />
-                  {channelLabels[channel]}
+                  {channel === 'Manual' || channel === 'Social' ? (
+                    channel
+                  ) : (
+                    <>
+                      <ChannelIcon channel={channel} />
+                      {channelLabels[channel]}
+                    </>
+                  )}
                 </span>
                 <span>{list.length} opportunities</span>
                 <span>{victories.length} won</span>
-                <strong>{money(sum(victories))}</strong>
+                <strong>{sum(victories)}</strong>
               </div>
             )
           })}
@@ -148,8 +166,10 @@ export function SalesNotice() {
     </a>
   ) : null
 }
-export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
+export function SalesPage({ onInvoice }: { onInvoice: (id: string) => void }) {
   const sales = useSales()
+  const [quotes, showQuotes] = useState(false)
+  const [manage, manageSale] = useState<string | null>(null)
   const [scope, filter] = useState('all')
 
   const settings = useSettings(business)
@@ -161,6 +181,19 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
   } | null>(null)
   const [drag, move] = useState('')
   const save = useSaveDeal()
+  if (quotes) return <Quotes back={() => showQuotes(false)} />
+  if (manage !== null)
+    return (
+      <SharedPanel
+        business={business}
+        initial="Deals"
+        selected={manage}
+        back={() => {
+          manageSale(null)
+          void sales.refetch()
+        }}
+      />
+    )
   if (sales.error) return <p role="alert">{sales.error.message}</p>
   if (!sales.data) return <p>Opening sales…</p>
   const data = {
@@ -170,7 +203,14 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
     ),
   }
   const items = data.deals.filter((d) =>
-    [d.name, d.company, d.product, d.address, d.subject, channelLabels[d.source ?? d.channel]]
+    [
+      d.name,
+      d.company,
+      d.product,
+      d.address,
+      d.subject,
+      d.social ? 'Social' : d.manual ? 'Manual' : channelLabels[d.source ?? d.channel],
+    ]
       .join(' ')
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
@@ -185,7 +225,8 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
   const n = data.deals.filter((d) => due(d, data.today)).length
   function view(d: Opportunity, sales: 'assistant' | 'enquiry' = 'enquiry') {
     window.scrollTo(0, 0)
-    open({ entry: d, sales })
+    if (d.managed) manageSale(d.id)
+    else open({ entry: d, sales })
   }
   if (selected)
     return (
@@ -199,6 +240,10 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
       />
     )
   function stage(item: Opportunity, stage: Stage) {
+    if (item.managed) {
+      manageSale(item.id)
+      return
+    }
     if (item.deal.stage === stage || save.isPending) return
     const remind = closed(stage)
       ? null
@@ -210,6 +255,11 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
       {tab !== 'Preferences' && <AccountFilter value={scope} change={filter} />}
       <Insights data={data} full={tab === 'Performance'} />
       <div className="ag-nav">
+        <button onClick={() => showQuotes(true)}>Quotes</button>
+        <button onClick={() => manageSale('')}>
+          <UsersRound />
+          Manage opportunities
+        </button>
         {tabs.map(([name, Icon]) => (
           <button
             key={name}
@@ -269,7 +319,7 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                     className="sales-column"
                     key={s}
                     data-stage={s}
-                    aria-label={stageNames[s]}
+                    aria-label={data.labels?.[s] ?? stageNames[s]}
                     onDragOver={(e) => {
                       if (drag) e.preventDefault()
                     }}
@@ -281,10 +331,10 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                     }}
                   >
                     <div className="ag-line">
-                      <b>{stageNames[s]}</b>
+                      <b>{data.labels?.[s] ?? stageNames[s]}</b>
                       <small>{list.length}</small>
                     </div>
-                    <strong>{money(sum(list))}</strong>
+                    <strong>{sum(list)}</strong>
                     {!list.length && (
                       <p className="sales-drop">{drag ? 'Drop here' : 'No deals'}</p>
                     )}
@@ -292,7 +342,7 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                       <article
                         key={d.id}
                         data-source={d.source ?? d.channel}
-                        draggable={!save.isPending}
+                        draggable={!d.managed && !save.isPending}
                         onDragStart={(e) => {
                           move(d.id)
                           e.dataTransfer.setData('text/plain', d.id)
@@ -302,14 +352,20 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                       >
                         <button className="deal-card" onClick={() => view(d)}>
                           <span className="sales-source">
-                            <ChannelIcon channel={d.source ?? d.channel} />
-                            {channelLabels[d.source ?? d.channel]}
+                            {!d.manual && !d.social && (
+                              <ChannelIcon channel={d.source ?? d.channel} />
+                            )}
+                            {d.managed ? d.stageLabel : channelLabels[d.source ?? d.channel]}
                             <GripVertical />
                           </span>
                           <strong>{d.name}</strong>
                           <small>{d.accountLabel}</small>
                           <span>{d.product || d.subject}</span>
-                          <b>{d.deal.value === null ? 'Unpriced' : money(d.deal.value)}</b>
+                          <b>
+                            {d.deal.value === null
+                              ? 'Unpriced'
+                              : moneyFor(Math.round(d.deal.value * 100), d.deal)}
+                          </b>
                           {d.archived && <small>Archived message</small>}
                           {d.deal.remind && (
                             <small data-due={due(d, data.today)}>
@@ -317,20 +373,34 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                             </small>
                           )}
                         </button>
-                        <button className="ag-link bill-deal" onClick={()=>onInvoice(d.id)}>Create invoice <ArrowUpRight size={14}/></button>
-                        <StageChoice
-                          stage={s}
-                          label={'Stage for ' + d.name + ' ' + d.id.slice(-5)}
-                          set={(v) => stage(d, v)}
-                          disabled={save.isPending}
-                        />
-                        <button
-                          type="button"
-                          className="sales-launch"
-                          onClick={() => view(d, 'assistant')}
-                        >
-                          <Sparkles aria-hidden="true" /> Sales assistant
-                        </button>
+                        {d.managed ? (
+                          <button
+                            type="button"
+                            className="ag-link"
+                            onClick={() => manageSale(d.id)}
+                          >
+                            Edit opportunity
+                          </button>
+                        ) : (
+                          <>
+                            <button className="ag-link bill-deal" onClick={() => onInvoice(d.id)}>
+                              Create invoice <ArrowUpRight size={14} />
+                            </button>
+                            <StageChoice
+                              stage={s}
+                              label={'Stage for ' + d.name + ' ' + d.id.slice(-5)}
+                              set={(v) => stage(d, v)}
+                              disabled={save.isPending}
+                            />
+                            <button
+                              type="button"
+                              className="sales-launch"
+                              onClick={() => view(d, 'assistant')}
+                            >
+                              <Sparkles aria-hidden="true" /> Sales assistant
+                            </button>
+                          </>
+                        )}
                       </article>
                     ))}
                   </section>
@@ -346,7 +416,7 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                   <section key={id} className="card sales-panel">
                     <small>
                       {group.length} {group.length === 1 ? 'opportunity' : 'opportunities'} ·{' '}
-                      {money(sum(group.filter((i) => i.deal.stage === 'won')))} won
+                      {sum(group.filter((i) => i.deal.stage === 'won'))} won
                     </small>
                     <h3>{d.name}</h3>
                     <p>{d.company}</p>
@@ -358,11 +428,11 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
                         data-source={v.source ?? v.channel}
                         onClick={() => view(v)}
                       >
-                        <ChannelIcon channel={v.source ?? v.channel} />
+                        {!v.manual && !v.social && <ChannelIcon channel={v.source ?? v.channel} />}
                         <span>
                           {v.product || v.subject}
                           <small>
-                            {day(v.received)} · {stageNames[v.deal.stage]}
+                            {day(v.received)} · {v.stageLabel ?? stageNames[v.deal.stage]}
                           </small>
                         </span>
                         <ArrowUpRight />
@@ -379,42 +449,46 @@ export function SalesPage({onInvoice}:{onInvoice:(id:string)=>void}) {
               {upcoming.map((d) => (
                 <div key={d.id} className="sales-row" data-source={d.source ?? d.channel}>
                   <button className="sales-source" onClick={() => view(d)}>
-                    <ChannelIcon channel={d.source ?? d.channel} />
+                    {!d.manual && !d.social && <ChannelIcon channel={d.source ?? d.channel} />}
                     {d.name}
                   </button>
                   <span>{d.product || d.subject}</span>
                   <b data-due={due(d, data.today)}>{day(d.deal.remind!)}</b>
-                  <div className="ag-tags">
-                    <button
-                      disabled={save.isPending}
-                      onClick={() =>
-                        save.mutate({
-                          item: d,
-                          deal: {
-                            ...d.deal,
-                            remind: reminderDate(
-                              d.deal.remind! > data.today ? d.deal.remind! : data.today,
-                              1,
-                            ),
-                          },
-                        })
-                      }
-                    >
-                      +1 day
-                    </button>
-                    <button
-                      disabled={save.isPending}
-                      onClick={() =>
-                        save.mutate({
-                          item: d,
-                          deal: { ...d.deal, remind: null },
-                        })
-                      }
-                    >
-                      <Check />
-                      Done
-                    </button>
-                  </div>
+                  {d.managed ? (
+                    <button onClick={() => manageSale(d.id)}>Manage</button>
+                  ) : (
+                    <div className="ag-tags">
+                      <button
+                        disabled={save.isPending}
+                        onClick={() =>
+                          save.mutate({
+                            item: d,
+                            deal: {
+                              ...d.deal,
+                              remind: reminderDate(
+                                d.deal.remind! > data.today ? d.deal.remind! : data.today,
+                                1,
+                              ),
+                            },
+                          })
+                        }
+                      >
+                        +1 day
+                      </button>
+                      <button
+                        disabled={save.isPending}
+                        onClick={() =>
+                          save.mutate({
+                            item: d,
+                            deal: { ...d.deal, remind: null },
+                          })
+                        }
+                      >
+                        <Check />
+                        Done
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </section>

@@ -1,3 +1,5 @@
+import { pinDeadlines } from './deadlines.ts'
+import { checkWriter, checkText } from './shared.ts'
 import { businessOf } from './business.ts'
 import { vps } from './deployment.ts'
 import { fromAddress } from '../../packages/database/accounts.ts'
@@ -198,6 +200,7 @@ export function shadowRoutes(app: FastifyInstance) {
         } catch {
           fail('This address is unavailable on this mail server.', 422)
         }
+        checkText(draft.body)
         const preview = await verifyPreview(db, req.session.get('sid')!, built, 0, confirmation)
         if (preview) return preview
         const result = await db.query(
@@ -231,17 +234,20 @@ export function shadowRoutes(app: FastifyInstance) {
     )
     const primary = businessOf(req) === 'main'
     if (primary && !vps && !watch && !meta.length) return null
+    await pinDeadlines(pool, businessOf(req))
+    const independent =
+      'NOT EXISTS(SELECT FROM purchase_messages pm JOIN social_entries se ON se.purchase=pm.purchase AND se.business=pm.business WHERE pm.message=e.id AND se.qualified)'
     const inbox = `WITH messages AS (
-      SELECT (SELECT label FROM desk_accounts WHERE id=e.account) AS "accountLabel",a.category classification,coalesce(a.sorted,false) sorted,e.is_upwork AS upwork,e.id,e.received,e.captured,e.due,e.eligible,e.priority,e.archived,e.read_at IS NULL unread,
+      SELECT (SELECT label FROM desk_accounts WHERE id=e.account) AS "accountLabel",a.category classification,coalesce(a.sorted,false) sorted,e.is_upwork AS upwork,e.id,e.received,e.captured,coalesce(st.due,e.due) due,e.eligible,e.priority,e.archived,e.read_at IS NULL unread,
       CASE WHEN e.chat_result IS NOT NULL THEN 'chat' ELSE coalesce(e.channel,'email') END channel, r.enquiry IS NOT NULL reviewed,p.state delivery,
       coalesce(r.responded,CASE WHEN p.state='accepted' THEN p.finished END) responded,
       (e.has_draft OR coalesce(r.edited,false)) AND p.state IS NULL AND r.responded IS NULL draft,
-      e.eligible AND coalesce(r.responded,CASE WHEN p.state='accepted' THEN p.finished END,now())>e.due missed
-      FROM shadow_enquiries e LEFT JOIN agent_tasks a ON a.id=e.id LEFT JOIN inbox_delivery p ON p.enquiry=e.id
+      e.eligible AND coalesce(r.responded,CASE WHEN p.state='accepted' THEN p.finished END,now())>coalesce(st.due,e.due) missed
+      FROM shadow_enquiries e LEFT JOIN shared_threads st ON st.message=e.id AND st.business=(SELECT business FROM desk_accounts WHERE id=e.account) LEFT JOIN agent_tasks a ON a.id=e.id LEFT JOIN inbox_delivery p ON p.enquiry=e.id
       LEFT JOIN (SELECT enquiry,min(recorded) FILTER (WHERE action='manual') responded,
         bool_or(action='corrected') edited FROM shadow_reviews GROUP BY enquiry) r ON r.enquiry=e.id
       -- Keep an individual qualified DM discoverable after a later follow-up.
-      WHERE (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
+      WHERE (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) AND ($3<>'lead' OR ${independent}) AND ($3='lead' OR e.conversation IS NULL OR e.id=(SELECT id FROM shadow_enquiries n WHERE n.account=e.account AND n.conversation=e.conversation ORDER BY received DESC,captured DESC,id DESC LIMIT 1))
     ), filtered AS (
       SELECT *, ($1='all' OR (channel=$1 AND NOT upwork)) matches_channel,
         CASE $2 WHEN 'archived' THEN archived ELSE NOT archived AND
@@ -260,7 +266,7 @@ export function shadowRoutes(app: FastifyInstance) {
         SELECT 'upwork',count(*)::int FROM filter_pending WHERE expires>now() AND is_upwork AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4)) HAVING count(*)>0
       ) pending) AS pending_counts,
       (SELECT count(*)::int FROM agent_tasks a JOIN shadow_enquiries e USING(id)
-       WHERE a.category='lead' AND NOT e.archived AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4))) AS qualified,
+       WHERE a.category='lead' AND ${independent} AND NOT e.archived AND (account IN (SELECT id FROM desk_accounts WHERE id=$4 OR business=$4))) AS qualified,
       count(*) FILTER(WHERE matches_channel AND matches_view)::int total,
       count(*) FILTER(WHERE eligible AND NOT archived)::int eligible,
       count(*) FILTER(WHERE eligible AND reviewed AND NOT archived)::int reviewed,
@@ -317,10 +323,20 @@ export function shadowRoutes(app: FastifyInstance) {
         }
       },
     )
+    const socialQualified =
+      scope === businessOf(req)
+        ? (
+            await pool.query(
+              'SELECT count(DISTINCT purchase)::int n FROM social_entries WHERE business=$1 AND qualified',
+              [businessOf(req)],
+            )
+          ).rows[0].n
+        : 0
     return {
       ...(primary ? watch : {}),
       meta: primary ? meta : [],
-      qualified,
+      socialQualified,
+      qualified: qualified + socialQualified,
       receivedByChannel: await receivedByChannel(scope),
       pendingByChannel: pending_counts ?? {},
       total,
@@ -442,6 +458,8 @@ export function shadowRoutes(app: FastifyInstance) {
             'SELECT account,payload FROM shadow_enquiries WHERE id=$1 AND eligible AND NOT archived FOR UPDATE',
             [id],
           )
+          await checkWriter(db, id, sid)
+          checkText(input.body)
           const content = row && open(row.payload, id)
           const social = content?.social as SocialMessage | undefined
           if (!content || !!social !== socialRoute) fail('This enquiry is read-only.', 403)
@@ -544,6 +562,8 @@ export function shadowRoutes(app: FastifyInstance) {
       )
       const prior = all.find((row) => row.id === key)
       const { body, note, action } = input
+      await checkWriter(db, id, req.session.get('sid')!)
+      if (action === 'corrected') checkText(body)
       if (prior) {
         const saved = open(prior.payload, key)
         if (saved.body === body && saved.note === note && prior.action === action)

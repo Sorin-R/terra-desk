@@ -1,3 +1,4 @@
+import { wakeups } from '../../packages/workflows/social.ts'
 import { extraAccounts } from '../../packages/database/accounts.ts'
 import type { Saved } from '../../packages/database/accounts.ts'
 import Fastify from 'fastify'
@@ -203,6 +204,12 @@ export async function start(
       ) & { account: string })[] = []
       try {
         const body = JSON.parse(req.body.toString('utf8'))
+        if (!wa)
+          for (const hint of wakeups(body))
+            await pool.query(
+              'INSERT INTO social_wake(network,account) VALUES($1,$2) ON CONFLICT(network,account) DO UPDATE SET requested=now()',
+              [hint.network, hint.account],
+            )
         for (const item of wa ? whatsAppInputs(body, current!) : events(body, config!))
           batch.push({ ...item, account: item.social.channel })
         for (const c of extra) {

@@ -41,7 +41,13 @@ export async function guardBusiness(req: FastifyRequest) {
   const path = req.routeOptions.url ?? ''
   if (
     !path.startsWith('/v1/') ||
-    ['/v1/login', '/v1/logout', '/v1/session/remember', '/v1/intake/quote'].includes(path)
+    [
+      '/v1/login',
+      '/v1/login/team',
+      '/v1/logout',
+      '/v1/session/remember',
+      '/v1/intake/quote',
+    ].includes(path)
   )
     return
   const business = businessOf(req)

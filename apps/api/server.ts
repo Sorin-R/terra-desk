@@ -1,7 +1,31 @@
+import { phoneRoutes } from './phone.ts'
+import { voicePath } from '../../packages/contracts/phone.ts'
+import { commerceRoutes } from './commerce.ts'
+import { feedPath } from '../../packages/contracts/commerce.ts'
+import { automationRoutes } from './automation.ts'
+import { supportRoutes } from './support.ts'
+import { portalPath } from '../../packages/contracts/support.ts'
+import { visitRoutes } from './visits.ts'
+import { jobRoutes } from './jobs.ts'
+import { bookingPath } from '../../packages/contracts/visits.ts'
+import { performanceRoutes } from './performance.ts'
+import { quoteRoutes } from './quotes.ts'
+import { responsePath } from '../../packages/contracts/quotes.ts'
+import { socialRoutes } from './social.ts'
+import { authoriseStaff, staffFor, teamLogin } from './team.ts'
+import { sharedRoutes } from './shared.ts'
+import { dailyRoutes } from './today.ts'
+import { peopleRoutes } from './people.ts'
 import { updateRoutes } from './updates.ts'
-import {billingRoutes,hookPath} from './billing.ts'
+import { billingRoutes, hookPath } from './billing.ts'
 import { recoveryRoutes } from './recovery.ts'
-import { browserEnabled, browserHost, credentials, lockOwner, verifyOwner } from './browser-login.ts'
+import {
+  browserEnabled,
+  browserHost,
+  credentials,
+  lockOwner,
+  verifyOwner,
+} from './browser-login.ts'
 import { live, preparing, requireOwner, trial, vps } from './deployment.ts'
 import { businessOf, guardBusiness } from './business.ts'
 import { formRoutes } from './forms.ts'
@@ -109,14 +133,26 @@ app.addHook('onRequest', async (req, res) => {
   if (trial && path === '/v1/cases') res.header('X-Desk-Trial', '1')
   if (preparing && path === '/v1/cases') res.header('X-Desk-Stage', 'prepare')
   if (live && path === '/v1/cases') res.header('X-Desk-Stage', 'live')
-  if (path === '/v1/intake/quote' || (live && req.method==='POST' && path===hookPath)) return
+  if (path === voicePath && live && requireOwner && req.method === 'POST') return
+  if (path === feedPath && req.method === 'POST' && !trial && !preparing) return
+  if (path === '/v1/intake/quote' || (live && req.method === 'POST' && path === hookPath)) return
   if (req.method !== 'GET' && (req.headers.origin !== host || req.headers['x-desk'] !== '1'))
     return res.code(403).send({ error: 'Origin check failed' })
-  if (path === '/v1/login' || (browser && path === '/v1/password-reset')) return
+  if (
+    ((path === portalPath || path === responsePath || path === bookingPath) &&
+      req.method === 'POST' &&
+      !preparing &&
+      !trial) ||
+    (live && path === '/v1/login/team') ||
+    path === '/v1/login' ||
+    (browser && path === '/v1/password-reset')
+  )
+    return
   const sid = req.session.get('sid')
   if (
     !sid ||
-    !(await pool.query('SELECT 1 FROM sessions WHERE id=$1 AND expires>now()', [sid])).rowCount
+    (!(await pool.query('SELECT 1 FROM sessions WHERE id=$1 AND expires>now()', [sid])).rowCount &&
+      !(live && (await authoriseStaff(req, sid))))
   )
     return res.code(401).send({ error: 'Sign in required' })
 })
@@ -134,10 +170,11 @@ if (preparing)
 if (live)
   app.addHook('preHandler', async (req, res) => {
     const path = req.routeOptions.url ?? ''
+    if ((path === feedPath || (requireOwner && path === voicePath)) && req.method === 'POST') return
     if (path === '/f/:id' && (req.method === 'POST' || req.method === 'OPTIONS')) return
     if (
       req.method !== 'GET' &&
-      !/^\/v1\/(login$|logout$|password-reset$|session\/(remember|recovery-code)$|agent\/|mail\/|connections\/|inbox-filter\/|shadow\/)/.test(
+      !/^\/v1\/(login$|login\/team$|logout$|password-reset$|session\/(remember|recovery-code)$|agent\/|mail\/|connections\/|inbox-filter\/|shadow\/)/.test(
         path,
       )
     )
@@ -166,6 +203,11 @@ if (trial)
         error: 'Live connections, paid AI and delivery are disabled in the VPS trial.',
       })
   })
+if (live) teamLogin(app)
+peopleRoutes(app, live)
+dailyRoutes(app, live)
+sharedRoutes(app)
+socialRoutes(app, live && requireOwner)
 if (browser) recoveryRoutes(app)
 reviewRoutes(app)
 pilotRoutes(app)
@@ -174,6 +216,14 @@ inboxFilterRoutes(app)
 agentRoutes(app)
 salesRoutes(app)
 billingRoutes(app)
+quoteRoutes(app)
+visitRoutes(app)
+jobRoutes(app)
+supportRoutes(app)
+phoneRoutes(app, live && requireOwner)
+commerceRoutes(app, !preparing && !trial, live && requireOwner)
+automationRoutes(app, !preparing && !trial)
+performanceRoutes(app)
 updateRoutes(app, live && requireOwner)
 accountRoutes(app)
 setupRoutes(app)
@@ -202,6 +252,7 @@ app.post(
       const sid = randomUUID()
       const ok = await transaction(async (db) => {
         if (!(await verifyOwner(db, parsed.data))) return false
+        await db.query('DELETE FROM team_sessions WHERE id=$1', [req.session.get('sid') ?? null])
         await db.query('DELETE FROM sessions WHERE expires<=now() OR id=$1', [
           req.session.get('sid') ?? null,
         ])
@@ -294,6 +345,7 @@ app.post('/v1/session/remember', async (req, res) => {
 })
 app.post('/v1/logout', async (req) => {
   await pool.query('DELETE FROM sessions WHERE id=$1', [req.session.get('sid')])
+  await pool.query('DELETE FROM team_sessions WHERE id=$1', [req.session.get('sid')])
   req.session.delete()
   return { ok: true }
 })
@@ -365,6 +417,8 @@ app.post(
   },
 )
 app.get('/v1/cases', async (req) => {
+  const staff = staffFor(req)
+  if (staff) return { staff }
   if (businessOf(req) !== 'main') {
     const {
       rows: [session],

@@ -1,6 +1,6 @@
 # AI and agent skills
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-7.md) · [Next](chapter-9.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-7.md) · [Next](chapter-9.md)
 
 Start with suggestions. Check the quality of real decisions before changing filing behaviour.
 

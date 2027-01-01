@@ -1,6 +1,6 @@
 # Upwork opportunities
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-6.md) · [Next](chapter-8.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-6.md) · [Next](chapter-8.md)
 
 Review marketplace notifications alongside other incoming messages.
 

@@ -28,6 +28,7 @@ export const amount = z
   .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 0.0001)
 export const deal = z.strictObject({
   stage: z.enum(stages),
+  currency: z.enum(['GBP', 'EUR', 'USD']).optional(),
   value: amount.nullable(),
   remind: z.iso.date().nullable(),
   note: z.string().trim().max(1500),
@@ -47,6 +48,10 @@ export const draftRequest = version.extend({
 })
 export type DraftRequest = z.infer<typeof draftRequest>
 export type Opportunity = Version & {
+  managed?: boolean
+  manual?: boolean
+  social?: boolean
+  stageLabel?: string
   business: string
   account: string
   accountLabel: string
@@ -71,6 +76,7 @@ export type Opportunity = Version & {
   quoteTotal?: number | null
 }
 export type SalesData = {
+  labels?: Record<Stage, string>
   deals: Opportunity[]
   options: Options
   today: string

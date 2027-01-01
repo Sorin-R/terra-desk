@@ -76,6 +76,21 @@
 }
 .inbox-title {
   margin: 4px 0 2px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.inbox-title > div:first-child {
+  margin-right: auto;
+}
+@media (max-width: 900px) {
+  .inbox-title > div:first-child {
+    flex-basis: 100%;
+  }
+  .inbox-title > button {
+    flex: 1 1 112px;
+    min-width: 0;
+    white-space: normal;
+  }
 }
 .inbox-title h1 {
   font-size: clamp(24px, 2.05vw, 32px);

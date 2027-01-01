@@ -112,7 +112,11 @@ it('uses a single conditional claim before revoking sessions and terminal access
   expect(db.updated().digest).not.toBe(digest('old'))
   expect(db.updated()).not.toHaveProperty('recoveryDigest')
   expect(db.calls[1]).toContain('pg_advisory_xact_lock')
-  expect(db.calls.slice(-2)).toEqual(['DELETE FROM sessions', 'DELETE FROM access_codes'])
+  expect(db.calls.slice(-3)).toEqual([
+    'DELETE FROM sessions',
+    'DELETE FROM team_sessions',
+    'DELETE FROM access_codes',
+  ])
 }, 30000)
 
 it('leaves sessions intact if a concurrent rotation or consumed OTP wins the claim', async () => {

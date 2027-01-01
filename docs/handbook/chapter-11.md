@@ -1,6 +1,6 @@
 # Reports and maintenance
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-10.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-10.md) · [Next](chapter-12.md)
 
 Review the business figures, then check the installation behind them.
 
@@ -203,4 +203,4 @@ Signed-in owner · Some server checks require monitoring
 
 ---
 
-[All chapters](README.md) · [Previous](chapter-10.md)
+[All chapters](README.md) · [Previous](chapter-10.md) · [Next](chapter-12.md)

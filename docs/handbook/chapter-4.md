@@ -1,6 +1,6 @@
 # Appearance
 
-Terra Desk v0.5.0 · [All chapters](README.md) · [Previous](chapter-3.md) · [Next](chapter-5.md)
+Terra Desk v0.6.0 · [All chapters](README.md) · [Previous](chapter-3.md) · [Next](chapter-5.md)
 
 Choose a comfortable workspace on each device.
 
